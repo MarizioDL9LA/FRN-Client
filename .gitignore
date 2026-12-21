@@ -1,0 +1,18 @@
+# Persönliche Einstellungen (enthalten Passwörter!) nie hochladen
+einstellungen*.txt
+*.log
+mitschnitt*
+# Bauprodukte
+__pycache__/
+build/
+dist/
+dmg/
+*.dmg
+*.exe
+*.zip
+*.spec
+frn.icns
+libgsm.dylib
+libgsm.dll
+libgsm.so*
+*.vor*

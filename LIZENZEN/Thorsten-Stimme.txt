@@ -1,0 +1,3 @@
+Stundenansage: Stimme "Thorsten" (Thorsten-Voice, Thorsten Müller)
+Datensatz: CC0 1.0 (gemeinfrei), https://github.com/thorstenMueller/Thorsten-Voice
+Die WAV-Dateien in "ansagen/" wurden mit Piper TTS (rhasspy/piper, MIT) erzeugt.
