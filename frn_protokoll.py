@@ -66,6 +66,9 @@ class FrnClient:
         self._passwort = None
         self._log = None
         self.sendeerlaubnis = threading.Event()
+        self.abgemeldet = threading.Event()      # gesetzt, sobald die Verbindung sauber zu ist
+        self.abgemeldet.set()
+        self._empfaenger = None
 
     # ------------------------------------------------------------ Verbindung
     def verbinden(self, server, port, daten, passwort):
@@ -102,26 +105,55 @@ class FrnClient:
 
         self._sende("RX0")
         self.lauf = True
-        threading.Thread(target=self._empfangsschleife, daemon=True).start()
+        self.abgemeldet.clear()
+        self._empfaenger = threading.Thread(target=self._empfangsschleife, daemon=True)
+        self._empfaenger.start()
         threading.Thread(target=self._pingschleife, daemon=True).start()
         return antwort
 
     def trennen(self):
-        if self.sock and self.lauf:
-            try:
-                self._sende("RX0")
-            except OSError:
-                pass
+        """Abmelden. Kehrt sofort zurueck; das saubere Schliessen (Server bestaetigt
+        das Ende der Verbindung) laeuft im Hintergrund, fertig = self.abgemeldet."""
+        sock, war_aktiv = self.sock, self.lauf
         self.lauf = False
-        if self.sock:
+        if not sock:
+            self.abgemeldet.set()
+            return
+        if war_aktiv:
             try:
-                self.sock.close()
+                with self.sendesperre:
+                    sock.sendall(b"RX0\r\n")
             except OSError:
                 pass
+        threading.Thread(target=self._sauber_schliessen, args=(sock,), daemon=True).start()
+
+    def _sauber_schliessen(self, sock, frist=4.0):
+        """Schreibseite schliessen und warten, bis der Server die Verbindung ebenfalls
+        beendet hat. So ist die alte Anmeldung weg, bevor eine neue kommt."""
+        ende = time.time() + frist
+        if self._empfaenger and self._empfaenger is not threading.current_thread():
+            self._empfaenger.join(timeout=1.0)
+        try:
+            sock.shutdown(socket.SHUT_WR)
+            while time.time() < ende:
+                try:
+                    if not sock.recv(65536):
+                        break                      # Server hat zugemacht
+                except socket.timeout:
+                    continue
+        except OSError:
+            pass
+        try:
+            sock.close()
+        except OSError:
+            pass
+        if self.sock is sock:
             self.sock = None
         if self._log:
+            self._log_schreiben("== abgemeldet ==")
             self._log.close()
             self._log = None
+        self.abgemeldet.set()
 
     # ------------------------------------------------------------ Befehle
     def chat(self, text, an_id=""):

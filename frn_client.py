@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.1.19"
+VERSION = "0.1.20"
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 
@@ -231,6 +231,7 @@ def gesendete_beschreibung(text):
 
 
 SPEICHER_ANZAHL = 6
+WECHSEL_PAUSE = 3                       # Sekunden Mindestpause zwischen Abmelden und neuem Anmelden
 SPEICHER_HALTEN = 10                    # Sekunden gedrueckt halten = aktuellen Server + Raum speichern
 
 
@@ -1574,7 +1575,43 @@ class Hauptfenster(QMainWindow):
             self.einstellungen(nur_passwort_hinweis=True)
         return self.e.get("passwort")
 
+    def _abmeldung_laeuft(self):
+        """True, solange die alte Verbindung noch nicht sauber zu ist oder die Mindestpause läuft."""
+        alt = self.client
+        if alt and alt.lauf:
+            return False
+        if alt and not alt.abgemeldet.is_set():
+            return True
+        return time.time() - getattr(self, "_getrennt_um", 0) < WECHSEL_PAUSE
+
+    def _wechsel_sperren(self, gesperrt):
+        """Während der Zwangspause: Verbinden, Server/Raum, Serverliste, Konto, Speichertasten sperren."""
+        self._wechsel_wartet = gesperrt
+        for w in (self.verbinden_knopf, self.server, self.raum, self.serverbaum, self.konto):
+            w.setEnabled(not gesperrt)
+        for b in self.speicher_tasten:
+            b.setEnabled(not gesperrt and not (self.ton and self.ton.senden_aktiv))
+
+    def _warte_und_verbinde(self):
+        if self._abmeldung_laeuft():
+            QTimer.singleShot(200, self._warte_und_verbinde)
+            return
+        raum = self._wartendes_ziel
+        self._wartendes_ziel = None
+        self._wechsel_sperren(False)
+        self.verbinden(raum or None)
+
     def verbinden(self, raum=None):
+        if self._abmeldung_laeuft():
+            # Alte Anmeldung ist noch nicht weg: erst warten, sonst meldet der Server doppelt an.
+            # Kommen in der Zeit weitere Wünsche, gilt nur der letzte.
+            schon_wartend = getattr(self, "_wechsel_wartet", False)
+            self._wartendes_ziel = raum or ""
+            self.statusBar().showMessage("Melde ab, bitte kurz warten …")
+            if not schon_wartend:
+                self._wechsel_sperren(True)
+                QTimer.singleShot(200, self._warte_und_verbinde)
+            return
         if not self.e["email"] or not self.e["rufzeichen"]:
             self.einstellungen()
             if not self.e["email"] or not self.e["rufzeichen"]:
@@ -1595,11 +1632,14 @@ class Hauptfenster(QMainWindow):
             self.client.verbinden(host, int(port), dict(self.e, raum=raum, band="PC Only", client_typ="0",
                                                                 beschreibung=gesendete_beschreibung(self.e.get("beschreibung"))), passwort)
         except AnmeldeFehler as fehler:
+            self._getrennt_um = time.time()
             self.statusBar().showMessage("Anmeldung abgelehnt")
             self.toene.spiele("fehler")
             QMessageBox.warning(self, PROGRAMMNAME, f"Anmeldung nicht möglich:\n{fehler}")
             return
         except (OSError, TimeoutError, ConnectionError, ValueError) as fehler:
+            self.client.trennen()                # halb offene Verbindung sauber schließen
+            self._getrennt_um = time.time()
             self.statusBar().showMessage("Keine Verbindung")
             self.toene.spiele("keine_verbindung")
             QMessageBox.warning(self, PROGRAMMNAME, f"Keine Verbindung zu {host}:{port}:\n{fehler}")
@@ -1640,6 +1680,8 @@ class Hauptfenster(QMainWindow):
         if self.ton:
             self.ton.senden_aus()
         if self.client:
+            if self.client.lauf or not self.client.abgemeldet.is_set():
+                self._getrennt_um = time.time()
             self.client.trennen()
         self.verbinden_knopf.setText("Verbinden")
         self.sprechtaste.setEnabled(False)
@@ -1966,7 +2008,7 @@ class Hauptfenster(QMainWindow):
         if self.menuBar().isEnabled() == sende:           # beim Senden: Menüs und Speichertasten gesperrt
             self.menuBar().setEnabled(not sende)
             for b in self.speicher_tasten:
-                b.setEnabled(not sende)
+                b.setEnabled(not sende and not getattr(self, "_wechsel_wartet", False))
         frei = not (self.client and self.client.lauf)        # Einstellungen nur, wenn nicht verbunden
         if self.zahnrad.isEnabled() != frei:
             self.zahnrad.setEnabled(frei)

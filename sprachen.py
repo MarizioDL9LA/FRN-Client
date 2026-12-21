@@ -90,6 +90,7 @@ _WOERTER = [
     ("Verbindung verloren", "Connection lost", "Conexión perdida"),
     ("Anmeldung abgelehnt", "Login rejected", "Inicio de sesión rechazado"),
     ("Keine Verbindung", "No connection", "Sin conexión"),
+    ("Melde ab, bitte kurz warten …", "Logging off, please wait a moment …", "Cerrando sesión, espera un momento …"),
     ("Einstellungen sind gesperrt, solange du verbunden bist. Bitte erst trennen.",
      "Settings are locked while you are connected. Please disconnect first.",
      "Los ajustes están bloqueados mientras estás conectado. Desconecta primero."),
