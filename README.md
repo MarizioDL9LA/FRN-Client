@@ -12,15 +12,20 @@ Geschrieben in Python mit Qt (PySide6).
 ## Was er kann
 
 - Anmelden an FRN-Servern (nur PC-Betrieb, kein Gateway/Crosslink)
-- Serverliste vom Sysman als Baum (Server › Räume › Teilnehmer), Raumwechsel
+- Serverliste vom Systemmanager (Sysman) als Baum (Server › Räume › Teilnehmer), aktualisiert sich von selbst; Doppelklick auf einen Raum wechselt dorthin
+- Eingebaute Systemmanager: `sysman.freeradionetwork.de:10025` (DE), `sysman.freeradionetwork.eu:10025` (EU) und `sysman.lpd-net.ru:10025` (RU). Weitere kann man jederzeit selbst eintragen (Einstellungen › Zugangsdaten › Systemmanager › ＋), z. B. wenn es neue gibt
+- **Mehrere Konten**: z. B. je ein Konto für DE, EU und RU, jeweils mit eigenen Zugangsdaten und eigenem Systemmanager. Gewechselt wird mit einem Klick oben im Hauptfenster bei „Konto“, die Serverliste stellt sich dabei automatisch um
+- Passwort direkt aus dem Programm beim Systemmanager anfordern
 - Teilnehmerliste mit Status (QRV/QRL/QRT), Beschreibung, Stumm-/Sperr-Symbol
 - Hören und Sprechen (GSM 06.10), Sprechtaste frei belegbar, halten oder einrasten
 - 3-Minuten-Sendezähler mit Warnton und automatischem Ende
 - Chat, auch privat
 - Admin-Funktionen: stummschalten, sperren, Adminrechte, Zugriffsliste, Info-Nachricht, Kommentare
 - Ereignisprotokoll, Uhr, Stundenansage auf Deutsch, Englisch oder Spanisch, auch mit eigenen Aufnahmen (nur lokal, abschaltbar)
-- 6 Speichertasten für Server + Raum
-- Mehrere Konten, mehrere dunkle und helle Farbmodi
+- 6 Speichertasten für Server + Raum (kurz drücken = verbinden, 10 Sekunden halten = aktuellen Server und Raum speichern)
+- Eigener Status QRV/QRL/QRT steuert Hören und Senden, automatisch neu verbinden nach Abbruch
+- Signaltöne einzeln abschaltbar oder durch eigene WAV-Dateien ersetzbar
+- Mehrere dunkle und helle Farbmodi, Schriftgröße einstellbar, Pegelanzeige fürs Mikrofon mit Mikrofontest
 - Oberfläche auf Deutsch, Englisch und Spanisch (User interface in English and Spanish)
 
 Eine ausführliche Bedienungsanleitung steht in [ANLEITUNG.md](ANLEITUNG.md).
