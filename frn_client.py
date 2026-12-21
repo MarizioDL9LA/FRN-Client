@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.1.18"
+VERSION = "0.1.19"
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 
@@ -477,13 +477,16 @@ class EinstellungenDialog(QDialog):
         ruf, _, name = e["rufzeichen"].partition(",")
         self.rufzeichen = QLineEdit(ruf.strip().upper())
         self.rufzeichen.setPlaceholderText("Rufzeichen")
-        self.rufzeichen.setMaxLength(12)
+        self.rufzeichen.setMaxLength(15)          # FRN-uebliche Feldlaengen
         self.rufzeichen.setToolTip("Nur Großbuchstaben, Ziffern und / (z.B. für /P). Kleinbuchstaben werden umgewandelt.")
         self.rufzeichen.textEdited.connect(self._ruf_gross)
         self.name = QLineEdit(name.strip())
         self.name.setPlaceholderText("Vorname")
+        self.name.setMaxLength(20)
         self.passwort = QLineEdit(e.get("passwort", ""))
         self.passwort.setPlaceholderText("Passwort aus der Mail des Systemmanagers")
+        self.passwort.setMaxLength(20)
+        self.email.setMaxLength(60)
         anfordern = QPushButton("Passwort anfordern")
         anfordern.setToolTip("Schickt deine Angaben an den Systemmanager. "
                              "Das Passwort kommt dann per E-Mail.")
@@ -495,10 +498,13 @@ class EinstellungenDialog(QDialog):
         stadt, _, teil = e["stadt"].partition(" - ")
         self.stadt = QLineEdit(stadt.strip())
         self.stadt.setPlaceholderText("Stadt")
+        self.stadt.setMaxLength(23)
         self.stadtteil = QLineEdit(teil.strip())
         self.stadtteil.setPlaceholderText("Stadtteil oder Locator")
+        self.stadtteil.setMaxLength(23)
         self.beschreibung = QLineEdit(e["beschreibung"])
         self.beschreibung.setPlaceholderText("eigener Text (optional)")
+        self.beschreibung.setMaxLength(50 - len(STANDARD_BESCHREIBUNG) - 1)   # gesamt 50 Zeichen
         beschr_zeile = QHBoxLayout()
         kennung = QLabel(STANDARD_BESCHREIBUNG)
         kennung.setToolTip("Steht immer vorne in der Beschreibung (Programm und Version)")

@@ -107,7 +107,6 @@ PY
   cp bau/linux_deinstallieren_desktop "$R/usr/share/applications/frn-client-deinstallieren.desktop"
   # maschinenlesbare copyright-Datei (DEP-5), damit Paketverwaltung/App Center die Lizenz erkennen
   { printf 'Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\nUpstream-Name: FRN-Client\nSource: https://github.com/MarizioDL9LA/frn-client\n\nFiles: *\nCopyright: 2026 Marizio, DL9LA\nLicense: GPL-3.0-or-later\n Mitgelieferte Bausteine anderer Autoren: /opt/frn-client/DRITTANBIETER.md und /opt/frn-client/LIZENZEN\n\nLicense: GPL-3.0-or-later\n'; sed 's/^$/./; s/^/ /' LICENSE; } > "$R/usr/share/doc/frn-client/copyright"
-  mkdir -p "$R/usr/share/metainfo" && cp bau/linux_metainfo.xml "$R/usr/share/metainfo/de.dl9la.frnclient.metainfo.xml"
   GROESSE=$(du -sk "$R" | cut -f1)
   cat > "$R/DEBIAN/control" <<CTRL
 Package: frn-client

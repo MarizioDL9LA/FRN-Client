@@ -1,6 +1,6 @@
 # Bedienungsanleitung FRN-Client DL9LA
 
-Diese Anleitung beschreibt Version 0.1.18. Sie wurde nach bestem Wissen geschrieben.
+Diese Anleitung beschreibt Version 0.1.19. Sie wurde nach bestem Wissen geschrieben.
 
 > **Privates Projekt, kein Support:** Ich teile den Client gern zum Benutzen. Fehler dürfen gemeldet werden, aber ob und wann ich sie bearbeite, entscheide ich selbst. Es gibt keinen Support und keine Weiterentwicklung auf Zuruf. Bitte so benutzen, wie er ist, oder eben nicht.
 > *Private project, no support: feel free to use it and to report bugs, but whether and when they get fixed is up to me. Use it as it is, or don't.*
@@ -36,6 +36,7 @@ Beim ersten Start öffnen sich die Einstellungen, Reiter **Zugangsdaten**:
 - **E-Mail**, **Rufzeichen** (nur Großbuchstaben, Ziffern und `/`), **Vorname**, **Stadt**, **Stadtteil oder Locator**, **Land**.
 - **Passwort**: Wer noch keins hat, klickt auf **„Passwort anfordern“**. Der Systemmanager schickt das Passwort dann per E-Mail. Das Passwort hier eintragen.
 - **Beschreibung**: Vorne steht immer fest `[DL9LA x.y.z]`, dahinter darf ein eigener Text stehen. Diesen Text sehen die anderen in der Teilnehmerliste.
+- **Feldlängen** (FRN-üblich): Rufzeichen 15 Zeichen, Name 20, Passwort 20, E-Mail 60, Stadt 23, Stadtteil 23, Beschreibung insgesamt 50 (mit der festen Kennung vorne).
 - **Konten**: Mit „Neu …“, „Umbenennen …“ und „Löschen“ kann man mehrere Konten verwalten (z. B. für verschiedene Rufzeichen). Gewechselt wird oben im Hauptfenster bei „Konto“.
 
 > Die Einstellungen werden in der Datei `einstellungen.txt` gespeichert, **das Passwort im Klartext**. Die Datei liegt unter Windows in `%APPDATA%\FRN-Client`, auf dem Mac in `~/Library/Application Support/FRN-Client`, unter Linux in `~/.config/frn-client`. Diese Datei nicht weitergeben.
