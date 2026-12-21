@@ -1,0 +1,111 @@
+# Bedienungsanleitung FRN-Client DL9LA
+
+Diese Anleitung beschreibt Version 0.1.18. Sie wurde nach bestem Wissen geschrieben.
+
+> **Privates Projekt, kein Support:** Ich teile den Client gern zum Benutzen. Fehler dürfen gemeldet werden, aber ob und wann ich sie bearbeite, entscheide ich selbst. Es gibt keinen Support und keine Weiterentwicklung auf Zuruf. Bitte so benutzen, wie er ist, oder eben nicht.
+> *Private project, no support: feel free to use it and to report bugs, but whether and when they get fixed is up to me. Use it as it is, or don't.*
+
+## 1. Installieren
+
+**Windows**
+1. `FRN-Client-x.y.z-Windows.zip` aus den Releases herunterladen und entpacken.
+2. `FRN-Client-x.y.z-Windows-Setup.exe` starten. Wenn Windows „Der Computer wurde durch Windows geschützt“ meldet: „Weitere Informationen“ › „Trotzdem ausführen“ (das Programm ist nicht bei Microsoft signiert).
+3. Danach liegt „FRN-Client“ im Startmenü und auf dem Desktop. Deinstallieren geht über „Apps“ in den Windows-Einstellungen.
+
+**macOS (nur Apple-Chip, M1 und neuer)**
+1. `FRN-Client-x.y.z-macOS.dmg` öffnen und „FRN-Client“ auf „Programme“ ziehen.
+2. Beim **ersten Start**: im Ordner Programme mit **Rechtsklick › Öffnen** starten und bestätigen (das Programm ist nicht bei Apple signiert).
+3. macOS fragt nach dem **Mikrofon**: erlauben, sonst kann man nicht sprechen.
+
+**Linux: Debian, Ubuntu, Linux Mint, Raspberry Pi OS (empfohlen)**
+1. Das passende Paket herunterladen: `frn-client_x.y.z_amd64.deb` für normale PCs, `frn-client_x.y.z_arm64.deb` für ARM (z. B. Raspberry Pi mit 64-Bit-System oder eine Linux-VM auf einem Mac mit Apple-Chip).
+2. **Doppelklick** auf die Datei. Es öffnet sich die Software-Verwaltung, dort auf **„Installieren“** klicken und das eigene Passwort eingeben. Falls der Doppelklick die Datei nur öffnet: Rechtsklick › „Mit Software installieren öffnen“.
+3. Fertig: „FRN-Client“ steht im Anwendungsmenü. Deinstallieren: im Anwendungsmenü „FRN-Client deinstallieren“ anklicken.
+Läuft ab Ubuntu 20.04 und Debian 11.
+
+**Update auf eine neue Version:** Ab Version 0.1.18 im FRN-Client oben im Menü **Client › „Update installieren …“** wählen, die neue .deb-Datei aussuchen und das eigene Passwort eingeben. Danach das Programm neu starten. (Ein Doppelklick auf die neue .deb funktioniert unter Ubuntu 24.04 nicht, weil das App Center eine .deb nicht über eine vorhandene Version installieren kann; es zeigt dann nur grau „Installed“.) Ältere Versionen bis 0.1.17 einmalig im Terminal entfernen: `sudo apt remove frn-client`, danach die neue .deb doppelklicken. Zum Deinstallieren gibt es ab 0.1.18 im Anwendungsmenü den Eintrag **„FRN-Client deinstallieren“**. Die Einstellungen bleiben immer erhalten (Ordner `~/.config/frn-client`).
+
+**Linux: andere Distributionen (Fedora, openSUSE, Arch …)**
+1. `FRN-Client-x.y.z-Linux-x86_64.tar.xz` (bzw. `-aarch64`) herunterladen und entpacken (Rechtsklick › „Hier entpacken“).
+2. Im entpackten Ordner `FRN-Client` starten. Optional `Ins-Menue-eintragen.sh` ausführen, dann steht er im Menü. Kein root nötig.
+
+## 2. Erster Start: Zugangsdaten
+
+Beim ersten Start öffnen sich die Einstellungen, Reiter **Zugangsdaten**:
+
+- **E-Mail**, **Rufzeichen** (nur Großbuchstaben, Ziffern und `/`), **Vorname**, **Stadt**, **Stadtteil oder Locator**, **Land**.
+- **Passwort**: Wer noch keins hat, klickt auf **„Passwort anfordern“**. Der Systemmanager schickt das Passwort dann per E-Mail. Das Passwort hier eintragen.
+- **Beschreibung**: Vorne steht immer fest `[DL9LA x.y.z]`, dahinter darf ein eigener Text stehen. Diesen Text sehen die anderen in der Teilnehmerliste.
+- **Konten**: Mit „Neu …“, „Umbenennen …“ und „Löschen“ kann man mehrere Konten verwalten (z. B. für verschiedene Rufzeichen). Gewechselt wird oben im Hauptfenster bei „Konto“.
+
+> Die Einstellungen werden in der Datei `einstellungen.txt` gespeichert, **das Passwort im Klartext**. Die Datei liegt unter Windows in `%APPDATA%\FRN-Client`, auf dem Mac in `~/Library/Application Support/FRN-Client`, unter Linux in `~/.config/frn-client`. Diese Datei nicht weitergeben.
+
+## 3. Weitere Einstellungen
+
+Die Einstellungen öffnen sich mit **⚙ Einstellungen** oder im Menü **Client › Einstellungen …**. Solange man mit einem Server verbunden ist, sind sie **gesperrt**. Erst trennen.
+
+- **Audio Eingang**: Mikrofon wählen, Verstärkung einstellen. Mit „Mikrofon testen“ kann man den Pegel prüfen. Der Pegelbalken soll beim Sprechen meist grün und gelb sein, rot nur kurz.
+- **Audio Ausgang**: Lautsprecher oder Kopfhörer und Lautstärke.
+- **Sprechtaste**: Taste frei wählen (Standard: Leertaste). „Halten“ heißt: senden, solange die Taste gedrückt ist. „Einrasten“ heißt: einmal drücken = senden, noch mal drücken = aus. In Textfeldern (z. B. beim Chat) löst die Taste nicht aus.
+- **Töne**: Signaltöne einzeln an- oder ausschalten und mit ▶ anhören. Hier ist auch die **Stundenansage**. Sie ist nur bei einem selbst zu hören und wird nicht gesendet. Mitgeliefert ist sie auf Deutsch, Englisch und Spanisch, passend zur eingestellten Sprache.
+  **Eigene Ansagen:** 24 Dateien `stunde_00.wav` … `stunde_23.wav` (WAV, 16 Bit, mono) in einen beliebigen Ordner legen, z. B. „Meine Ansagen“ in den Dokumenten. Dann unter Einstellungen › Töne bei **Eigene Ansagen** auf „Ordner wählen …“ klicken, den Ordner auswählen und speichern. Mit ▶ kann man die Ansage der aktuellen Stunde probehören. Der Ordner gilt für die gerade eingestellte Sprache; für jede Sprache kann man einen eigenen Ordner wählen. Fehlt im Ordner eine Stunde, wird dafür die mitgelieferte Ansage genommen. Feld leer lassen = mitgelieferte Ansage.
+- **Sonstiges**: Farbmodus, Schriftgröße, automatisch verbinden und die **Sprache** der Oberfläche (Deutsch, English, Español). Die Sprache wird nach einem Neustart des Programms umgestellt. Beim allerersten Start wird die Sprache des Rechners genommen.
+- **Speichertasten**: die 6 Speichertasten von Hand beschriften, ändern oder leeren.
+
+Den **Farbmodus** (dunkel, mittel, hell) wählt man im Menü **Ansicht › Farbmodus**.
+
+## 4. Verbinden
+
+- **Links** ist die **Serverliste** vom Systemmanager: Server › Räume › Teilnehmer. Sie aktualisiert sich von selbst. Mit **«** klappt man sie ein, mit **»** wieder aus.
+- Einen Raum in der Liste anklicken, oder oben **Server** und **Raum** auswählen, dann auf **Verbinden** klicken.
+- Wählt man während der Verbindung oben einen anderen Raum oder Server, wechselt der Client automatisch.
+- **Trennen** beendet die Verbindung.
+
+## 5. Hören und Sprechen
+
+- **Status** oben:
+  - **QRV** (grün): hören und sprechen.
+  - **QRL** (gelb): nur hören, die Sprechtaste ist gesperrt.
+  - **QRT** (grau): weder hören noch sprechen.
+- **Sprechen**: Sprechtaste drücken oder auf den Knopf **SPRECHEN** klicken. Der Knopf wird rot und zählt von **3:00** herunter. Bei 10 Sekunden kommt ein Warnton, bei 0:00 hört der Client von selbst auf zu senden.
+- Während des Sendens sind die Menüs, die Einstellungen und die Speichertasten gesperrt.
+- Oben steht, wer gerade spricht: „Uhrzeit – RX: Rufzeichen, Name; Stadt“.
+
+## 6. Teilnehmerliste
+
+- Die Farbe zeigt den Status: grün QRV, gelb QRL, grau QRT, rot = spricht gerade.
+- Ein **rotes Verbotszeichen** bedeutet: stummgeschaltet oder gesperrt.
+- Ein Symbol zeigt die Art des Teilnehmers: PC, Gateway, Crosslink oder Parrot.
+- In der Spalte **Beschreibung** steht, was der Teilnehmer bei sich eingetragen hat.
+- Der Reiter **Ereignisprotokoll** zeigt, wer wann gekommen und gegangen ist, außerdem Verbindungen und Hinweise.
+
+## 7. Chat
+
+- Unten Text eingeben und mit **Enter** oder **Senden** abschicken.
+- **Private Nachricht**: neben dem Eingabefeld den Empfänger wählen, oder Rechtsklick auf einen Teilnehmer › „Private Nachricht an …“.
+
+## 8. Speichertasten
+
+Unten neben der Pegelanzeige sind **6 Speichertasten** für Server und Raum.
+
+- **Speichern**: oben Server und Raum auswählen, dann eine Taste **10 Sekunden gedrückt halten**, bis es piept.
+- **Benutzen**: Taste kurz drücken. Der Client verbindet sich mit diesem Server und Raum oder wechselt dorthin.
+- Belegte Tasten sind farbig. Die Taste, mit deren Server und Raum man gerade verbunden ist, leuchtet voll. Leere Tasten haben einen gestrichelten Rand.
+
+## 9. Admin-Funktionen
+
+Diese gibt es nur, wenn der Server einem Adminrechte gibt (Admin oder Besitzer des Servers).
+
+- **Rechtsklick auf einen Teilnehmer**: Stummschalten / Stummschaltung aufheben, Sperren (blockieren). Der Besitzer kann außerdem Adminrechte geben und entziehen. Dabei kann man einen Kommentar eingeben.
+- Weitere Reiter erscheinen oben, z. B. **Stummliste**, **Sperrliste**, **Adminliste**. Mit Rechtsklick hebt man dort Einträge wieder auf.
+- Reiter **Zugriffsliste**:
+  - Teilnehmer per E-Mail hinzufügen oder entfernen.
+  - Häkchen „darf sprechen“ setzen.
+  - Den Raum auf „nur Aufgeführte“ stellen.
+  - **Info-Nachricht** setzen: Diesen Text sehen Teilnehmer beim Betreten des Raums.
+
+## 10. Hilfe bei Problemen
+
+- **Kein Ton oder kein Mikrofon**: in den Einstellungen das richtige Gerät wählen. Auf dem Mac in den Systemeinstellungen › Datenschutz › Mikrofon den FRN-Client erlauben.
+- **Ton knackt oder hat Lücken**: Im Ereignisprotokoll steht nach jedem Durchgang, ob die Lücken aus dem Internet oder vom eigenen Rechner kommen.
+- **Programm startet nicht (Windows)**: Die Fehlermeldung steht in `%APPDATA%\FRN-Client\start_fehler.log`.

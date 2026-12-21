@@ -6,6 +6,9 @@ Geschrieben in Python mit Qt (PySide6).
 > **Hinweis:** Dies ist ein **inoffizieller** Client.
 > Das FRN-Protokoll wurde anhand öffentlich verfügbarer Beschreibungen nachgebaut, damit der Client mit bestehenden FRN-Servern zusammenarbeitet.
 
+> **Privates Projekt, kein Support:** Ich teile den Client gern zum Benutzen. Fehler dürfen gemeldet werden, aber ob und wann ich sie bearbeite, entscheide ich selbst. Es gibt keinen Support und keine Weiterentwicklung auf Zuruf. Bitte so benutzen, wie er ist, oder eben nicht.
+> *Private project, no support: feel free to use it and to report bugs, but whether and when they get fixed is up to me. Use it as it is, or don't.*
+
 ## Was er kann
 
 - Anmelden an FRN-Servern (nur PC-Betrieb, kein Gateway/Crosslink)
@@ -15,9 +18,12 @@ Geschrieben in Python mit Qt (PySide6).
 - 3-Minuten-Sendezähler mit Warnton und automatischem Ende
 - Chat, auch privat
 - Admin-Funktionen: stummschalten, sperren, Adminrechte, Zugriffsliste, Info-Nachricht, Kommentare
-- Ereignisprotokoll, Uhr, Stundenansage (nur lokal, abschaltbar)
+- Ereignisprotokoll, Uhr, Stundenansage auf Deutsch, Englisch oder Spanisch, auch mit eigenen Aufnahmen (nur lokal, abschaltbar)
 - 6 Speichertasten für Server + Raum
 - Mehrere Konten, mehrere dunkle und helle Farbmodi
+- Oberfläche auf Deutsch, Englisch und Spanisch (User interface in English and Spanish)
+
+Eine ausführliche Bedienungsanleitung steht in [ANLEITUNG.md](ANLEITUNG.md).
 
 ## Installieren
 
@@ -25,7 +31,9 @@ Fertige Pakete gibt es unter **Releases**:
 
 - **Windows:** `FRN-Client-x.y.z-Windows.zip` entpacken und das Setup starten.
 - **macOS (Apple-Chip):** DMG öffnen, FRN-Client in „Programme“ ziehen. Beim ersten Start Rechtsklick › Öffnen (das Programm ist nicht bei Apple signiert).
-- **Linux:** folgt.
+- **Linux (Debian, Ubuntu, Mint, Raspberry Pi OS):** `frn-client_x.y.z_amd64.deb` bzw. `_arm64.deb` doppelklicken und „Installieren“. Danach steht der FRN-Client im Menü.
+  **Update auf eine neue Version:** Ab Version 0.1.18 im FRN-Client oben im Menü **Client › „Update installieren …“** wählen, die neue .deb-Datei aussuchen und das eigene Passwort eingeben. Danach das Programm neu starten. (Ein Doppelklick auf die neue .deb funktioniert unter Ubuntu 24.04 nicht, weil das App Center eine .deb nicht über eine vorhandene Version installieren kann; es zeigt dann nur grau „Installed“.) Ältere Versionen bis 0.1.17 einmalig im Terminal entfernen: `sudo apt remove frn-client`, danach die neue .deb doppelklicken. Zum Deinstallieren gibt es ab 0.1.18 im Anwendungsmenü den Eintrag **„FRN-Client deinstallieren“**. Die Einstellungen bleiben immer erhalten (Ordner `~/.config/frn-client`).
+- **Andere Linux-Distributionen:** `FRN-Client-x.y.z-Linux-<arch>.tar.xz` entpacken und `FRN-Client` starten (ohne root).
 
 ## Selbst starten (aus dem Quelltext)
 
@@ -35,6 +43,17 @@ python3 frn_client.py
 ```
 
 Zusätzlich wird die GSM-Bibliothek **libgsm** gebraucht (Linux: Paket `libgsm1`; Mac/Windows: siehe `bau/`).
+
+## Eigene Stundenansagen
+
+Mitgeliefert ist die Stundenansage auf Deutsch, Englisch und Spanisch, passend zur eingestellten Sprache. So tauscht man sie gegen eigene Aufnahmen:
+
+1. 24 Dateien aufnehmen und **`stunde_00.wav`** bis **`stunde_23.wav`** nennen (WAV, 16 Bit, mono).
+2. In einen beliebigen Ordner legen, z. B. „Meine Ansagen“.
+3. Im Programm unter **Einstellungen › Töne › „Eigene Ansagen“** auf „Ordner wählen …“ klicken, den Ordner wählen und speichern.
+4. Mit ▶ die Ansage der aktuellen Stunde probehören.
+
+Der Ordner gilt immer für die gerade eingestellte Sprache, man kann also für Deutsch, Englisch und Spanisch je einen eigenen wählen. Fehlt eine Stunde im Ordner, springt die mitgelieferte Ansage ein. Feld leer = mitgelieferte Ansage.
 
 ## Einstellungen und Datenschutz
 
@@ -46,6 +65,7 @@ Die Einstellungen liegen in `einstellungen.txt` im Datenordner
 
 - macOS: `bash bau/build_mac.sh`
 - Windows: Schritte in `bau/build_windows.sh` (Installer mit NSIS)
+- Linux: `bash bau/build_linux.sh` (baut x86_64 und aarch64)
 
 ## Lizenz
 

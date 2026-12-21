@@ -1,0 +1,17 @@
+#!/bin/sh
+# Startet den FRN-Client (Linux). Einfach doppelklicken oder im Terminal: ./FRN-Client
+HIER="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+# Qt braucht unter X11 einige xcb-Bibliotheken (z.B. libxcb-cursor). Was auf dem System fehlt,
+# wird aus python/lib/xcb-zusatz genommen.
+LDC=$(command -v ldconfig || echo /sbin/ldconfig)
+SYSLIBS=$("$LDC" -p 2>/dev/null)
+for d in "$HIER"/python/lib/xcb-zusatz/*/; do
+  n=$(basename "$d")
+  case "$SYSLIBS" in
+    *"$n "*) ;;
+    *) if [ -z "$SYSLIBS" ] && ls /usr/lib*/"$n" /usr/lib/*-linux-gnu/"$n" >/dev/null 2>&1; then :; else
+         LD_LIBRARY_PATH="${d%/}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi ;;
+  esac
+done
+[ -n "$LD_LIBRARY_PATH" ] && export LD_LIBRARY_PATH
+exec "$HIER/python/bin/python3" -I "$HIER/start.py" "$@"

@@ -1,0 +1,10 @@
+Spanish hourly announcements (stunde_00.wav ... stunde_23.wav)
+
+Voice: Piper voice "es-carlfm-x-low", trained from scratch on the carlfm speech
+dataset (https://github.com/carlfm01/my-speech-datasets), public domain.
+Speech generated with Piper TTS (https://github.com/rhasspy/piper, MIT licence),
+level adjusted. These recordings are released into the public domain (CC0 1.0).
+
+Own recordings: choose a folder under Settings > Sounds > "Own announcements",
+or put WAV files with the same names (16 bit) into the folder "ansagen/es"
+inside the settings folder.

@@ -1,0 +1,12 @@
+English hourly announcements (stunde_00.wav ... stunde_23.wav)
+
+Voice: Piper voice "en-us-libritts-high" (speaker 0), trained from scratch on the
+LibriTTS corpus (Heiga Zen et al., Google; http://www.openslr.org/60/),
+licensed under Creative Commons Attribution 4.0 (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+Speech generated with Piper TTS (https://github.com/rhasspy/piper, MIT licence),
+level adjusted and converted to 16 kHz mono. These recordings are likewise
+provided under CC BY 4.0.
+
+Own recordings: put WAV files with the same names (16 bit) into the folder
+"ansagen/en" inside the settings folder; they take precedence.

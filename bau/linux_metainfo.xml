@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>de.dl9la.frnclient</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>FRN-Client</name>
+  <summary>Inoffizieller Client für das Free Radio Network (FRN)</summary>
+  <summary xml:lang="en">Unofficial client for the Free Radio Network (FRN)</summary>
+  <description>
+    <p>Hören, Sprechen, Chat, Serverliste und Admin-Funktionen für FRN-Server. Nur PC-Betrieb. Oberfläche auf Deutsch, Englisch und Spanisch.</p>
+    <p xml:lang="en">Listen, talk, chat, server list and admin functions for FRN servers. PC mode only. User interface in German, English and Spanish.</p>
+    <p>Privates Projekt, kein Support: Fehler dürfen gemeldet werden, ob und wann sie bearbeitet werden, entscheidet der Autor.</p>
+  </description>
+  <launchable type="desktop-id">frn-client.desktop</launchable>
+  <developer id="de.dl9la">
+    <name>Marizio, DL9LA</name>
+  </developer>
+  <url type="homepage">https://github.com/MarizioDL9LA/frn-client</url>
+  <url type="bugtracker">https://github.com/MarizioDL9LA/frn-client/issues</url>
+  <categories>
+    <category>Network</category>
+    <category>HamRadio</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+</component>

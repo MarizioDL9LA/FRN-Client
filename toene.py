@@ -99,8 +99,19 @@ class Toene:
                         a[i] = 32767 if w > 32767 else (-32768 if w < -32768 else w)
                     pcm = a.tobytes()
                 geraet = self.e.get("ausgabe_geraet") or None
-                with sd.RawOutputStream(samplerate=rate, channels=kanaele, dtype="int16",
-                                        device=geraet) as s:
+                import ton_ausgabe
+
+
+                def oeffnen(art, pcm=pcm, rate=rate):
+                    Aus, _, grate = art
+                    if grate == 48000 and rate < 48000 and 48000 % rate == 0 and kanaele == 1:
+                        from ton_ausgabe import Hochrechner       # Linux: Geraet mit 48000 Hz betreiben
+                        pcm = Hochrechner(48000 // rate)(array.array("h", pcm)).tobytes()
+                        rate = 48000
+                    s = Aus(samplerate=rate, channels=kanaele, dtype="int16", device=geraet)
+                    return s, pcm, rate
+                s, pcm, rate = ton_ausgabe._mit_ersatz(oeffnen, geraet)
+                with s:                                    # startet den Strom
                     s.write(pcm + struct.pack("<h", 0) * kanaele * int(rate * 0.05))
             except Exception:
                 pass

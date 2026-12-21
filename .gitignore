@@ -16,3 +16,6 @@ libgsm.dylib
 libgsm.dll
 libgsm.so*
 *.vor*
+*.tar.gz
+*.tar.xz
+*.deb

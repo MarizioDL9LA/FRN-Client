@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=FRN-Client
+GenericName=Free Radio Network
+Comment=Client für das Free Radio Network
+Exec=frn-client
+Icon=frn-client
+Terminal=false
+Categories=Network;AudioVideo;HamRadio;
+StartupWMClass=frn_client.py
+Actions=deinstallieren;
+
+[Desktop Action deinstallieren]
+Name=FRN-Client deinstallieren
+Name[en]=Uninstall FRN-Client
+Name[es]=Desinstalar FRN-Client
+Exec=pkexec /usr/bin/apt-get remove -y frn-client

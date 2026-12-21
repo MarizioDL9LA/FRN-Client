@@ -20,15 +20,18 @@ python3 -m PyInstaller --noconfirm --clean --windowed \
   $( [ -d LIZENZEN ] && echo --add-data LIZENZEN:LIZENZEN --add-data LICENSE:. --add-data DRITTANBIETER.md:. ) \
   --collect-all sounddevice \
   --hidden-import _sounddevice_data \
+  --exclude-module tkinter --exclude-module sqlite3 --exclude-module PySide6.QtNetwork \
   frn_client.py
 # Version in Info.plist eintragen
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" dist/FRN-Client.app/Contents/Info.plist || true
 /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'Der FRN-Client braucht das Mikrofon zum Sprechen.'" dist/FRN-Client.app/Contents/Info.plist || true
+# Qt-Uebersetzungen: nur die fuer Deutsch und Spanisch (Englisch ist eingebaut)
+find dist/FRN-Client.app -path '*translations/*.qm' ! -name 'qtbase_de.qm' ! -name 'qtbase_es.qm' -delete
 # ohne Apple-Zertifikat: wenigstens ad-hoc signieren (sonst verweigert macOS den Start)
 codesign --force --deep --sign - dist/FRN-Client.app
 # DMG mit Verknuepfung zum Programme-Ordner
 rm -rf dmg && mkdir dmg && cp -R dist/FRN-Client.app dmg/ && ln -s /Applications dmg/Programme
 if [ -d LIZENZEN ]; then cp -R LIZENZEN LICENSE DRITTANBIETER.md dmg/; fi
-hdiutil create -volname "FRN-Client $VERSION" -srcfolder dmg -ov -format UDZO "FRN-Client-$VERSION-macOS.dmg"
+hdiutil create -volname "FRN-Client $VERSION" -srcfolder dmg -ov -format ULMO "FRN-Client-$VERSION-macOS.dmg"
 rm -rf dmg
 echo "FERTIG: $(pwd)/FRN-Client-$VERSION-macOS.dmg"

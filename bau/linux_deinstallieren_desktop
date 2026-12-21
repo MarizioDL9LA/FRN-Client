@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=FRN-Client deinstallieren
+Name[en]=Uninstall FRN-Client
+Name[es]=Desinstalar FRN-Client
+Comment=Entfernt das Programm (Einstellungen bleiben erhalten)
+Comment[en]=Removes the program (settings are kept)
+Comment[es]=Elimina el programa (los ajustes se conservan)
+Exec=pkexec /usr/bin/apt-get remove -y frn-client
+Icon=frn-client
+Terminal=false
+Categories=Network;HamRadio;
+NoDisplay=false

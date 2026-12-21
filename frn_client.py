@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.1.10"
+VERSION = "0.1.18"
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 
@@ -62,6 +62,8 @@ import sysman  # noqa: E402
 import toene  # noqa: E402
 from frn_protokoll import FrnClient, AnmeldeFehler, felder  # noqa: E402
 from gsm_codec import Dekoder, Enkoder  # noqa: E402
+import sprachen  # noqa: E402
+from sprachen import T  # noqa: E402
 
 PROGRAMMNAME = f"FRN-Client DL9LA {VERSION}"
 EINSTELLUNGEN = os.path.join(DATEN, "einstellungen.txt")
@@ -242,10 +244,24 @@ def kurzname(server):
     return ".".join(teile[:-1]) if len(teile) > 1 else host
 
 
-def ansage_datei(stunde):
-    """WAV fuer die Stundenansage: eigene Aufnahme im Datenordner geht vor der mitgelieferten."""
+def system_sprache():
+    """Beim ersten Start: Sprache des Systems, sofern vorhanden (sonst Englisch)."""
+    try:
+        from PySide6.QtCore import QLocale
+        kurz = QLocale.system().name()[:2].lower()
+    except Exception:
+        kurz = "de"
+    return kurz if kurz in ("de", "es") else "en"
+
+
+def ansage_datei(stunde, eigener_ordner=""):
+    """WAV fuer die Stundenansage in der Sprache der Oberflaeche (Deutsch: ansagen/, sonst ansagen/<sprache>/).
+    Reihenfolge: selbst gewaehlter Ordner, dann Ordner ansagen im Einstellungsordner, dann mitgelieferte."""
     name = f"stunde_{stunde:02d}.wav"
-    for ordner in (os.path.join(DATEN, "ansagen"), os.path.join(HIER, "ansagen")):
+    unter = () if sprachen.SPRACHE == "de" else (sprachen.SPRACHE,)
+    ordner_liste = [eigener_ordner] if eigener_ordner else []
+    ordner_liste += [os.path.join(DATEN, "ansagen", *unter), os.path.join(HIER, "ansagen", *unter)]
+    for ordner in ordner_liste:
         pfad = os.path.join(ordner, name)
         if os.path.exists(pfad):
             return pfad
@@ -359,15 +375,14 @@ class Ton:
 
     def _senden(self, client, fertig):
         import sounddevice as sd
-        from stufe5_sprechen import pegel_db
+        from ton_ausgabe import pegel_db
         import array
         q = queue.Queue()
 
-        from ton_ausgabe import verstaerken
+        from ton_ausgabe import verstaerken, eingabe_oeffnen
         self.begrenzt = 0
 
-        def rueckruf(daten, frames, zeit, status):
-            pcm = bytes(daten)
+        def rueckruf(pcm):
             v = self.verstaerkung
             if v != 1.0:
                 pcm, n = verstaerken(pcm, v)        # Spitzen weich begrenzen statt knacken
@@ -379,41 +394,58 @@ class Ton:
         pakete = 0
         stream = None
         try:
-            stream = sd.RawInputStream(samplerate=8000, channels=1, dtype="int16",
-                                       blocksize=1600, device=self.eingabe_geraet,
-                                       callback=rueckruf)
-            stream.start()
+            stream = eingabe_oeffnen(self.eingabe_geraet, 1600, rueckruf)
             client.senden_start()
             if not client.sendeerlaubnis.wait(3):
                 ergebnis = "keine_erlaubnis"
                 return
             self.melde_pegel("senden", None)
             start = time.time()
+            letzter_ton = start
+            sammel = bytearray()
             while self.senden_aktiv and client.lauf and time.time() - start < SENDEZEIT_MAX + 2:
                 try:
-                    pcm = q.get(timeout=0.5)
+                    sammel += q.get(timeout=0.5)
+                    letzter_ton = time.time()
                 except queue.Empty:
+                    if time.time() - letzter_ton > 3:      # Mikrofon liefert nichts: nicht ewig "senden"
+                        ergebnis = ("fehler:Das Mikrofon liefert keinen Ton. Bitte in den Einstellungen "
+                                    "ein anderes Eingabegerät wählen (und am Mac bei Parallels das Mikrofon erlauben).")
+                        break
                     continue
-                if len(pcm) != 3200:
-                    continue
-                client.sende_ton(enk.paket(pcm))
-                pakete += 1
-                self.melde_pegel("mikro", pegel_db(pcm))
+                while len(sammel) >= 3200:                 # immer volle 20-ms-x5-Pakete senden
+                    pcm = bytes(sammel[:3200])
+                    del sammel[:3200]
+                    client.sende_ton(enk.paket(pcm))
+                    pakete += 1
+                    self.melde_pegel("mikro", pegel_db(pcm))
+            # Taste losgelassen: was das Mikrofon bis dahin aufgenommen hat, noch mitschicken
+            if ergebnis == "ok" and client.lauf:
+                ende = time.time() + 0.3
+                while time.time() < ende:
+                    try:
+                        sammel += q.get(timeout=0.05)
+                    except queue.Empty:
+                        pass
+                if sammel:
+                    sammel += bytes((3200 - len(sammel) % 3200) % 3200)   # letztes Paket mit Stille auffuellen
+                while len(sammel) >= 3200:
+                    pcm = bytes(sammel[:3200])
+                    del sammel[:3200]
+                    client.sende_ton(enk.paket(pcm))
+                    pakete += 1
         except Exception as e:  # Mikrofon oder Netz
             ergebnis = f"fehler:{e}"
         finally:
-            if stream:
-                try:
-                    stream.stop()
-                    stream.close()
-                except Exception:
-                    pass
             self.senden_aktiv = False
             try:
                 if client.lauf:
-                    client.senden_ende()
+                    client.senden_ende()                   # zuerst den Server freigeben
             except OSError:
                 pass
+            if stream:                                      # Tongeraet schliessen, ohne zu haengen
+                from ton_ausgabe import schliessen
+                schliessen(stream)
             fertig(ergebnis, pakete)
 
     def schliessen(self):
@@ -508,8 +540,8 @@ class EinstellungenDialog(QDialog):
         form = QFormLayout(seite)
         eingaenge, ausgaenge = audio_geraete()
         self.eingang = QComboBox()
-        self.eingang.addItems(["Standard (Systemeinstellung)"] + eingaenge)
-        self.eingang.setCurrentText(e.get("eingabe_geraet") or "Standard (Systemeinstellung)")
+        self.eingang.addItems([T("Standard (Systemeinstellung)")] + eingaenge)
+        self.eingang.setCurrentText(e.get("eingabe_geraet") or T("Standard (Systemeinstellung)"))
         self.mikro = QSlider(Qt.Horizontal)          # Lautstaerke 0..100 %
         self.mikro.setRange(0, 100)
         self.mikro.setValue(int(float(e.get("mikro_lautstaerke", "1") or 1) * 100))
@@ -545,8 +577,8 @@ class EinstellungenDialog(QDialog):
         tzeile.addWidget(self.test_knopf)
         tzeile.addWidget(self.test_pegel, 1)
         self.ausgang = QComboBox()
-        self.ausgang.addItems(["Standard (Systemeinstellung)"] + ausgaenge)
-        self.ausgang.setCurrentText(e.get("ausgabe_geraet") or "Standard (Systemeinstellung)")
+        self.ausgang.addItems([T("Standard (Systemeinstellung)")] + ausgaenge)
+        self.ausgang.setCurrentText(e.get("ausgabe_geraet") or T("Standard (Systemeinstellung)"))
         self.lautstaerke = QSlider(Qt.Horizontal)
         self.lautstaerke.setRange(10, 400)
         self.lautstaerke.setValue(int(float(e.get("lautstaerke", "1") or 1) * 100))
@@ -589,9 +621,10 @@ class EinstellungenDialog(QDialog):
         seite = QWidget()
         form = QFormLayout(seite)
         self.farbe = QComboBox()
-        self.farbe.addItems(list(farbmodi.FARBMODI))
-        self.farbe.setCurrentText(e.get("farbmodus") or farbmodi.STANDARD_MODUS)
-        self.farbe.currentTextChanged.connect(lambda n: eltern.farbmodus(n, speichern=False))
+        for name in farbmodi.FARBMODI:                # angezeigt uebersetzt, gespeichert deutsch
+            self.farbe.addItem(T(name), name)
+        self.farbe.setCurrentIndex(max(0, self.farbe.findData(e.get("farbmodus") or farbmodi.STANDARD_MODUS)))
+        self.farbe.currentIndexChanged.connect(lambda i: eltern.farbmodus(self.farbe.itemData(i), speichern=False))
         self.schrift = QSpinBox()
         self.schrift.setRange(9, 20)
         self.schrift.setSuffix(" pt")
@@ -604,9 +637,18 @@ class EinstellungenDialog(QDialog):
         form.addRow("Schriftgröße:", self.schrift)
         form.addRow("Verbindung:", self.auto_verbinden)
         form.addRow("", self.neu_verbinden)
+        self.sprache = QComboBox()
+        for kurz, name in sprachen.SPRACHEN:
+            self.sprache.addItem(name, kurz)
+        self.sprache.setCurrentIndex(max(0, self.sprache.findData(sprachen.SPRACHE)))
+        self.sprache.setToolTip("Wird nach einem Neustart des Programms wirksam.")
+        form.addRow("Sprache:", self.sprache)
         reiter.addTab(self._toene_seite(e), "Töne")
         reiter.addTab(seite, "Sonstiges")
         reiter.addTab(self._speicher_seite(e), "Speichertasten")
+        fm = reiter.tabBar().fontMetrics()           # Fenster so breit, dass alle Reiter sichtbar sind
+        self.setMinimumWidth(max(520, sum(fm.horizontalAdvance(reiter.tabText(i)) + 34
+                                          for i in range(reiter.count())) + 40))
 
         knoepfe = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         knoepfe.button(QDialogButtonBox.Save).setText("Speichern")
@@ -661,6 +703,17 @@ class EinstellungenDialog(QDialog):
         sz.addWidget(self.stundenansage, 1)
         sz.addWidget(probe)
         lay.addLayout(sz)
+        az = QHBoxLayout()
+        self.ansage_ordner = QLineEdit(e.get("ansage_ordner_" + sprachen.SPRACHE, ""))
+        self.ansage_ordner.setPlaceholderText("leer = mitgelieferte Ansage")
+        self.ansage_ordner.setToolTip("Ordner mit eigenen Dateien stunde_00.wav … stunde_23.wav (WAV, 16 Bit). "
+                                      "Gilt für die eingestellte Sprache.")
+        awahl = QPushButton("Ordner wählen …")
+        awahl.clicked.connect(self._ansage_ordner_waehlen)
+        az.addWidget(QLabel("Eigene Ansagen:"))
+        az.addWidget(self.ansage_ordner, 1)
+        az.addWidget(awahl)
+        lay.addLayout(az)
         lz = QHBoxLayout()
         self.ton_laut = QSlider(Qt.Horizontal)
         self.ton_laut.setRange(0, 100)
@@ -680,6 +733,12 @@ class EinstellungenDialog(QDialog):
             combo.addItems([""] + dateien)
             combo.setCurrentText(jetzt)
 
+    def _ansage_ordner_waehlen(self):
+        d = QFileDialog.getExistingDirectory(self, "Ordner mit eigenen Ansagen wählen",
+                                             self.ansage_ordner.text() or os.path.expanduser("~"))
+        if d:
+            self.ansage_ordner.setText(d)
+
     def _ton_ordner_waehlen(self):
         d = QFileDialog.getExistingDirectory(self, "Ordner mit Tönen wählen", self.ton_ordner.text())
         if d:
@@ -696,7 +755,8 @@ class EinstellungenDialog(QDialog):
     def _ton_werte(self):
         w = {"ton_ordner": self.ton_ordner.text().strip(),
              "ton_lautstaerke": f"{self.ton_laut.value() / 100:g}",
-             "stundenansage": "1" if self.stundenansage.isChecked() else "0"}
+             "stundenansage": "1" if self.stundenansage.isChecked() else "0",
+             "ansage_ordner_" + sprachen.SPRACHE: self.ansage_ordner.text().strip()}
         for art, (an, combo) in self.ton_felder.items():
             w[f"ton_{art}_an"] = "1" if an.isChecked() else "0"
             w[f"ton_{art}_datei"] = combo.currentText().strip()
@@ -704,7 +764,7 @@ class EinstellungenDialog(QDialog):
 
     def _ansage_testen(self):
         probe = dict(self.e, **self._ton_werte())
-        pfad = ansage_datei(time.localtime().tm_hour)
+        pfad = ansage_datei(time.localtime().tm_hour, self.ansage_ordner.text().strip())
         if pfad:
             toene.Toene(probe).spiele_datei(pfad)
 
@@ -719,21 +779,21 @@ class EinstellungenDialog(QDialog):
         try:
             import sounddevice as sd
             import array
-            from stufe5_sprechen import pegel_db
-            std = "Standard (Systemeinstellung)"
+            from ton_ausgabe import pegel_db
+            std = T("Standard (Systemeinstellung)")
             geraet = None if self.eingang.currentText() == std else self.eingang.currentText()
 
-            def rueckruf(daten, frames, zeit, status):
-                a = array.array("h", bytes(daten))
+            from ton_ausgabe import eingabe_oeffnen
+
+            def rueckruf(pcm8):
+                a = array.array("h", pcm8)
                 v = self.mikro.value() / 100 * self.verst.value() / 10
                 for i, w in enumerate(a):
                     w = int(w * v)
                     a[i] = 32767 if w > 32767 else (-32768 if w < -32768 else w)
                 self._test_wert = max(-50.0, min(0.0, pegel_db(a.tobytes())))
 
-            self._test_stream = sd.RawInputStream(samplerate=8000, channels=1, dtype="int16",
-                                                  blocksize=800, device=geraet, callback=rueckruf)
-            self._test_stream.start()
+            self._test_stream = eingabe_oeffnen(geraet, 800, rueckruf)
             self._test_uhr.start(100)
             self.test_knopf.setText("Test beenden")
         except Exception as fehler:
@@ -743,11 +803,8 @@ class EinstellungenDialog(QDialog):
     def _test_stopp(self):
         self._test_uhr.stop()
         if self._test_stream:
-            try:
-                self._test_stream.stop()
-                self._test_stream.close()
-            except Exception:
-                pass
+            from ton_ausgabe import schliessen
+            schliessen(self._test_stream, warten=0.5)
             self._test_stream = None
         self.test_knopf.setText("Mikrofon testen")
         pegel_setzen(self.test_pegel, -50)
@@ -882,11 +939,13 @@ class EinstellungenDialog(QDialog):
     def _speicher_seite(self, e):
         seite = QWidget()
         lay = QVBoxLayout(seite)
-        lay.addWidget(QLabel("Kurz drücken = verbinden.  10 Sekunden gedrückt halten = aktuellen "
-                             "Server und Raum speichern.  Hier kannst du sie auch von Hand ändern."))
+        hinweis = QLabel("Kurz drücken = verbinden.  10 Sekunden gedrückt halten = aktuellen "
+                         "Server und Raum speichern.  Hier kannst du sie auch von Hand ändern.")
+        hinweis.setWordWrap(True)
+        lay.addWidget(hinweis)
         raster = QGridLayout()
         for sp, text in enumerate(("Nr.", "Beschriftung", "Server (Adresse:Port)", "Raum")):
-            raster.addWidget(QLabel(f"<b>{text}</b>"), 0, sp)
+            raster.addWidget(QLabel(f"<b>{T(text)}</b>"), 0, sp)
         self.speicher_felder = []
         for n in range(1, SPEICHER_ANZAHL + 1):
             name = QLineEdit(e.get(f"speicher.{n}.name", ""))
@@ -917,7 +976,7 @@ class EinstellungenDialog(QDialog):
 
     def werte(self):
         e = dict(self.e)
-        std = "Standard (Systemeinstellung)"
+        std = T("Standard (Systemeinstellung)")
         e.update(email=self.email.text().strip(), rufzeichen=self._ruf_name(),
                  land=self.land.text().strip(), stadt=self._stadt_teil(),
                  beschreibung=eigener_text(self.beschreibung.text()),
@@ -929,7 +988,8 @@ class EinstellungenDialog(QDialog):
                  eingabe_geraet="" if self.eingang.currentText() == std else self.eingang.currentText(),
                  ausgabe_geraet="" if self.ausgang.currentText() == std else self.ausgang.currentText(),
                  lautstaerke=f"{self.lautstaerke.value() / 100:g}",
-                 farbmodus=self.farbe.currentText(),
+                 farbmodus=self.farbe.currentData(),
+                 sprache=self.sprache.currentData(),
                  sprechtaste_code=str(self.taste.code),
                  sprechtaste_umschalten="1" if self.modus.currentIndex() == 1 else "0",
                  passwort=self.passwort.text().strip(),
@@ -954,9 +1014,9 @@ class ListenAuswahl(QWidget):
             self.combo.addItem(f"{kurz}  –  {adr}", adr)
         for adr in eigene:
             if adr not in self.eingebaut:
-                self.combo.addItem(f"eigener  –  {adr}", adr)
+                self.combo.addItem(T("eigener") + f"  –  {adr}", adr)
         if aktuell and self.combo.findData(aktuell) < 0:
-            self.combo.addItem(f"eigener  –  {aktuell}", aktuell)
+            self.combo.addItem(T("eigener") + f"  –  {aktuell}", aktuell)
         self.combo.setCurrentIndex(max(0, self.combo.findData(aktuell)))
         plus = QPushButton("+")
         plus.setFixedWidth(40)
@@ -980,7 +1040,7 @@ class ListenAuswahl(QWidget):
     def setze(self, adr):
         i = self.combo.findData(adr)
         if i < 0 and adr:
-            self.combo.addItem(f"eigener  –  {adr}", adr)
+            self.combo.addItem(T("eigener") + f"  –  {adr}", adr)
             i = self.combo.count() - 1
         self.combo.setCurrentIndex(max(0, i))
 
@@ -993,7 +1053,7 @@ class ListenAuswahl(QWidget):
             adr += ":10025"
         i = self.combo.findData(adr)
         if i < 0:
-            self.combo.addItem(f"eigener  –  {adr}", adr)
+            self.combo.addItem(T("eigener") + f"  –  {adr}", adr)
             i = self.combo.count() - 1
         self.combo.setCurrentIndex(i)
 
@@ -1051,6 +1111,14 @@ def tasten_name(code):
     return namen.get(code) or QKeySequence(code).toString() or f"Taste {code}"
 
 
+def _tonweg():
+    try:
+        import ton_ausgabe
+        return ton_ausgabe.TONWEG
+    except Exception as e:
+        return f"nicht verfügbar ({e})"
+
+
 def audio_geraete():
     try:
         import sounddevice as sd
@@ -1103,12 +1171,15 @@ class Hauptfenster(QMainWindow):
         menue = self.menuBar().addMenu("Client")
         self._einst_aktion = menue.addAction("Einstellungen …", self.einstellungen)
         menue.addSeparator()
+        if sys.platform.startswith("linux") and os.path.exists("/usr/bin/apt-get"):
+            menue.addAction("Update installieren …", self._linux_update)   # .deb waehlen, Passwort, fertig
         menue.addAction("Über FRN-Client …", self._ueber)
         menue.addAction("Beenden", self.close)
         ansicht = self.menuBar().addMenu("Ansicht")
         farben = ansicht.addMenu("Farbmodus")
         for name in farbmodi.FARBMODI:
-            a = farben.addAction(name)
+            a = farben.addAction(T(name))
+            a.setData(name)
             a.setCheckable(True)
             a.setChecked(name == self.e.get("farbmodus"))
             a.triggered.connect(lambda _=False, n=name: self.farbmodus(n))
@@ -1448,7 +1519,7 @@ class Hauptfenster(QMainWindow):
             self.e["farbmodus"] = name
         QApplication.instance().setStyleSheet(farbmodi.stylesheet(name, int(self.e.get('schriftgroesse') or 13)))
         for a in getattr(self, "_farb_aktionen", []):
-            a.setChecked(a.text() == name)
+            a.setChecked(a.data() == name)
         if speichern:
             speichere_einstellungen(self.e)
         self._farbe_jetzt = name
@@ -1743,10 +1814,11 @@ class Hauptfenster(QMainWindow):
 
     def _uhr_takt(self):
         jetzt = time.localtime()
-        text = time.strftime("%a %d.%m.%Y  %H:%M:%S", jetzt)
-        for en, de in (("Mon", "Mo"), ("Tue", "Di"), ("Wed", "Mi"), ("Thu", "Do"),
-                       ("Fri", "Fr"), ("Sat", "Sa"), ("Sun", "So")):
-            text = text.replace(en, de)
+        tage = {"de": ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"),
+                "en": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+                "es": ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")}.get(sprachen.SPRACHE)
+        datum = "%Y-%m-%d" if sprachen.SPRACHE == "en" else "%d.%m.%Y" if sprachen.SPRACHE == "de" else "%d/%m/%Y"
+        text = f"{tage[jetzt.tm_wday]} " + time.strftime(datum + "  %H:%M:%S", jetzt)
         if text != self._uhr_text:
             self._uhr_text = text
             self.uhr_anzeige.setText(text)
@@ -1755,7 +1827,7 @@ class Hauptfenster(QMainWindow):
         if jetzt.tm_min <= 3 and self._angesagt != jetzt.tm_hour and not sende:
             self._angesagt = jetzt.tm_hour
             if self.e.get("stundenansage", "1") == "1":
-                pfad = ansage_datei(jetzt.tm_hour)
+                pfad = ansage_datei(jetzt.tm_hour, self.e.get("ansage_ordner_" + sprachen.SPRACHE, ""))
                 if pfad:
                     self.toene.spiele_datei(pfad)
                     self._ereignis_merken(f"Stundenansage {jetzt.tm_hour} Uhr", "Info")
@@ -2205,7 +2277,7 @@ class Hauptfenster(QMainWindow):
             ort = ", ".join(x for x in (t.get("CT"), t.get("NN")) if x)
             item = QTreeWidgetItem([t.get("ON", "?"), t.get("BC", ""),
                                     STATUS_TEXT.get(basis_status(t), basis_status(t))
-                                    + (" · nur hören" if nur_hoeren(t) else ""), ort,
+                                    + (T(" · nur hören") if nur_hoeren(t) else ""), ort,
                                     t.get("DS", "")])
             item.setData(0, Qt.UserRole, t.get("ID", ""))
             item.setData(0, Qt.UserRole + 1, status_farbe(t))
@@ -2226,7 +2298,7 @@ class Hauptfenster(QMainWindow):
                     item.setForeground(s, QColor(farbmodi.farbe(self.e.get("farbmodus"), "gedimmt")))
             self.teilnehmer.addTopLevelItem(item)
             if t.get("ID") and t.get("ID") != (self.client.eigene_id if self.client else None):
-                self.empfaenger.addItem(f"privat an {t.get('ON', '?')}", t.get("ID"))
+                self.empfaenger.addItem(T(f"privat an {t.get('ON', '?')}"), t.get("ID"))
         i = self.empfaenger.findData(auswahl)
         self.empfaenger.setCurrentIndex(max(0, i))
         self.empfaenger.blockSignals(False)
@@ -2297,7 +2369,7 @@ class Hauptfenster(QMainWindow):
         return "#2457b3" if hell else "#8fb4ff"
 
     def chat_hinweis(self, text):
-        self.chat.append(f'<i style="color:{self._chatfarbe("hinweis")}">{time.strftime("%H:%M")} {_html(text)}</i>')
+        self.chat.append(f'<i style="color:{self._chatfarbe("hinweis")}">{time.strftime("%H:%M")} {_html(T(text))}</i>')
 
     def chat_senden(self):
         text = self.eingabe.text().strip()
@@ -2311,7 +2383,7 @@ class Hauptfenster(QMainWindow):
         if an:
             self.chat.append(f'<span style="color:#888">{time.strftime("%H:%M")}</span> '
                              f'<b style="color:{self._chatfarbe("privat")}">[privat an '
-                             f'{_html(self.empfaenger.currentText()[10:])}]</b> {_html(text)}')
+                             f'{_html(self.empfaenger.currentText()[len(T("privat an ")):])}]</b> {_html(text)}')
         self.eingabe.clear()
 
     def _status_geaendert(self, index):
@@ -2370,6 +2442,11 @@ class Hauptfenster(QMainWindow):
         self._serverliste_holen()
         speichere_einstellungen(self.e)
         self.farbmodus(self.e["farbmodus"])
+        if self.e.get("sprache") and self.e["sprache"] != sprachen.SPRACHE:
+            QMessageBox.information(self, PROGRAMMNAME, {
+                "de": "Die Sprache wird beim nächsten Programmstart umgestellt.",
+                "en": "The language will change the next time the program starts.",
+                "es": "El idioma cambiará la próxima vez que se inicie el programa."}.get(self.e["sprache"], ""))
         if self.ton:
             self.ton.verstaerkung = mikro_faktor(self.e)
             self.ton.ausgabe.lautstaerke = float(self.e.get("lautstaerke", "1") or 1)
@@ -2401,6 +2478,29 @@ class Hauptfenster(QMainWindow):
             self.trennen(leise=True)
             self.verbinden()
 
+    def _linux_update(self):
+        """Neue .deb-Datei direkt installieren (Ubuntus App Center kann das nicht ueber eine alte Version)."""
+        if self.client and self.client.lauf:
+            self.chat_hinweis("Einstellungen sind gesperrt, solange du verbunden bist. Bitte erst trennen.")
+            return
+        datei, _ = QFileDialog.getOpenFileName(self, "Neue Version wählen (frn-client_….deb)",
+                                               os.path.expanduser("~"), "Debian-Paket (frn-client_*.deb *.deb)")
+        if not datei:
+            return
+        from PySide6.QtCore import QProcess
+        self._update_prozess = QProcess(self)
+        self._update_prozess.finished.connect(self._linux_update_fertig)
+        self.chat_hinweis(f"Update wird installiert: {os.path.basename(datei)}")
+        self._update_prozess.start("pkexec", ["/usr/bin/apt-get", "install", "-y", "--allow-downgrades",
+                                              os.path.abspath(datei)])
+
+    def _linux_update_fertig(self, code, _status=None):
+        if code == 0:
+            QMessageBox.information(self, PROGRAMMNAME, "Update installiert. Bitte das Programm neu starten.")
+        else:
+            fehler = bytes(self._update_prozess.readAllStandardError()).decode("utf-8", "replace").strip()
+            QMessageBox.warning(self, PROGRAMMNAME, f"Update nicht installiert:\n{fehler[-600:] or code}")
+
     def _ueber(self):
         QMessageBox.about(self, "Über FRN-Client",
                           f"<b>FRN-Client DL9LA</b><br>Version {VERSION}<br><br>"
@@ -2408,6 +2508,7 @@ class Hauptfenster(QMainWindow):
                           "Freie Software unter der GNU GPL v3 oder neuer, ohne jede Gewährleistung.<br>"
                           "Mitgelieferte Bausteine und ihre Lizenzen: Datei DRITTANBIETER.md "
                           "und Ordner LIZENZEN im Programmordner.<br><br>"
+                          f"Tonausgabe über: {_tonweg()}<br>"
                           f"Einstellungen und Mitschnitt:<br><small>{_html(DATEN)}</small>")
 
     def closeEvent(self, ev):
@@ -2441,8 +2542,18 @@ def main():
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("DL9LA.FRN-Client")
         except Exception:
             pass
+    sprachen.installieren(lade_einstellungen().get("sprache") or system_sprache())
     app = QApplication(sys.argv)
     app.setApplicationName(PROGRAMMNAME)
+    try:                                        # Qt-eigene Knoepfe (Ja/Nein/Abbrechen) in der gewaehlten Sprache
+        from PySide6.QtCore import QTranslator, QLibraryInfo
+        if sprachen.SPRACHE != "en":
+            app._qt_uebersetzer = QTranslator(app)
+            if app._qt_uebersetzer.load(f"qtbase_{sprachen.SPRACHE}",
+                                        QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+                app.installTranslator(app._qt_uebersetzer)
+    except Exception:
+        pass
     symboldatei = os.path.join(HIER, "frn.ico")
     if os.path.exists(symboldatei):
         app.setWindowIcon(QIcon(symboldatei))
