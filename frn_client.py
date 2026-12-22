@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.1.20"
+VERSION = "0.1.24"
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 
@@ -46,14 +46,15 @@ def _datenordner():
 
 DATEN = _datenordner()
 
-from PySide6.QtCore import Qt, QEvent, QObject, QPoint, Signal, QTimer  # noqa: E402
-from PySide6.QtGui import (QColor, QFont, QIcon, QKeySequence, QPainter, QPen, QPixmap,  # noqa: E402
+from PySide6.QtCore import Qt, QEvent, QObject, QPoint, QRectF, QSize, Signal, QTimer  # noqa: E402
+from PySide6.QtGui import (QColor, QFont, QFontMetrics, QLinearGradient, QPainterPath, QIcon, QKeySequence, QPainter, QPen, QPixmap,  # noqa: E402
                            QShortcut, QTextCursor)
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
     QHeaderView, QLabel, QLineEdit, QMainWindow, QInputDialog, QCheckBox, QSpinBox, QGridLayout, QFileDialog, QMenu, QMessageBox,
     QProgressBar, QPushButton, QSplitter, QTextBrowser, QTextEdit, QPlainTextEdit, QAbstractSpinBox,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QSlider, QTabWidget, QSizePolicy,
+    QFrame, QGraphicsDropShadowEffect, QStyledItemDelegate, QStyle,
 )
 
 import passwort_speicher  # noqa: E402
@@ -104,16 +105,18 @@ def teilnehmer_typ(t):
     return "gateway"            # Frequenz, z.B. 27.11500FM
 
 
-def symbol(typ, farbe, stumm=False):
+def symbol(typ, farbe, stumm=False, groesse=18):
     """Eigenes kleines Symbol je Teilnehmer-Art, eingefaerbt nach Status.
     stumm: rotes Verbotszeichen (Kreis mit Schraegstrich) darueber."""
-    schluessel = (typ, farbe, stumm)
+    schluessel = (typ, farbe, stumm, groesse)
     if schluessel in _symbol_cache:
         return _symbol_cache[schluessel]
-    pm = QPixmap(18, 18)
+    pm = QPixmap(groesse * 2, groesse * 2)          # doppelt fein (Retina)
+    pm.setDevicePixelRatio(2)
     pm.fill(Qt.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
+    p.scale(groesse / 18, groesse / 18)
     c = QColor(farbe)
     p.setPen(Qt.NoPen)
     p.setBrush(c)
@@ -653,8 +656,10 @@ class EinstellungenDialog(QDialog):
         reiter.addTab(self._toene_seite(e), "Töne")
         reiter.addTab(seite, "Sonstiges")
         reiter.addTab(self._speicher_seite(e), "Speichertasten")
-        fm = reiter.tabBar().fontMetrics()           # Fenster so breit, dass alle Reiter sichtbar sind
-        self.setMinimumWidth(max(520, sum(fm.horizontalAdvance(reiter.tabText(i)) + 34
+        fett = QFont(reiter.tabBar().font())          # Reiter sind fett beschriftet (Stylesheet)
+        fett.setBold(True)
+        fm = QFontMetrics(fett)                      # Fenster so breit, dass alle Reiter sichtbar sind
+        self.setMinimumWidth(max(520, sum(fm.horizontalAdvance(reiter.tabText(i)) + 46
                                           for i in range(reiter.count())) + 40))
 
         knoepfe = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
@@ -1216,13 +1221,22 @@ class Hauptfenster(QMainWindow):
         self.status.currentIndexChanged.connect(self._status_geaendert)
         self.status.setEnabled(False)
         server_weg = QPushButton("✕")
-        server_weg.setFixedWidth(36)
+        server_weg.setFixedWidth(32)
+        server_weg.setObjectName("klein")
         server_weg.setToolTip("Diesen Server aus der Liste der zuletzt benutzten löschen")
         server_weg.clicked.connect(self._server_loeschen)
         self.konto = QComboBox()
         self.konto.setToolTip("Konto wechseln (Zugangsdaten und Systemmanager)")
         self.konto.activated.connect(self._konto_gewaehlt)
         self._konten_fuellen()
+        punkt = QLabel("◉")
+        punkt.setObjectName("marke_punkt")
+        punkt.setAlignment(Qt.AlignCenter)
+        marke = QLabel("FRN-Client")
+        marke.setObjectName("marke")
+        oben.addWidget(punkt)
+        oben.addWidget(marke)
+        oben.addSpacing(10)
         oben.addWidget(QLabel("Konto:"))
         oben.addWidget(self.konto)
         oben.addWidget(QLabel("Server:"))
@@ -1243,25 +1257,36 @@ class Hauptfenster(QMainWindow):
         self.serverbaum.setHeaderHidden(True)
         self.serverbaum.itemDoubleClicked.connect(self._baum_doppelklick)
         self.serverbaum.setToolTip("Doppelklick auf einen Raum wechselt dorthin")
-        self.seitenleiste = QWidget()
-        sl = QVBoxLayout(self.seitenleiste)
-        sl.setContentsMargins(0, 0, 0, 0)
+        self.serverbaum.setObjectName("serverbaum")
+        self.serverbaum.setItemDelegate(ServerZeile(self))
+        self.serverbaum.setMouseTracking(True)
+        self.serverbaum.setIndentation(14)
+        self.serverbaum.setAnimated(True)
+        self.serverbaum.setVerticalScrollMode(QTreeWidget.ScrollPerPixel)
+        self.baum_suche = QLineEdit()
+        self.baum_suche.setPlaceholderText("Server, Raum oder Rufzeichen suchen …")
+        self.baum_suche.setClearButtonEnabled(True)
+        self.baum_suche.textChanged.connect(self._baum_filtern)
+        self.seitenleiste = _karte()
+        sl = self.seitenleiste.layout()
         kopf = QHBoxLayout()
         kopf.setContentsMargins(0, 0, 0, 0)
         zu_knopf = QPushButton("«")
         zu_knopf.setFixedWidth(34)
-        zu_knopf.setStyleSheet("font-size: 18px; font-weight: bold; padding: 0px;")
+        zu_knopf.setObjectName("klein")
+        zu_knopf.setFixedHeight(28)
         zu_knopf.setToolTip("Serverliste einklappen")
         zu_knopf.clicked.connect(lambda: self._seitenleiste_umschalten(False))
         kopf.addWidget(zu_knopf)
         kopf.addWidget(_titel("Serverliste"), 1)
         sl.addLayout(kopf)
+        sl.addWidget(self.baum_suche)
         sl.addWidget(self.serverbaum, 1)
         self.seitenleiste.setMinimumWidth(200)
         # schmale Leiste, die nur bei eingeklappter Serverliste zu sehen ist
         self.leiste_zu = QPushButton("»")
         self.leiste_zu.setFixedWidth(34)
-        self.leiste_zu.setStyleSheet("font-size: 18px; font-weight: bold; padding: 0px;")
+        self.leiste_zu.setObjectName("klein")
         self.leiste_zu.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Expanding)
         self.leiste_zu.setToolTip("Serverliste ausklappen")
         self.leiste_zu.clicked.connect(lambda: self._seitenleiste_umschalten(True))
@@ -1270,7 +1295,16 @@ class Hauptfenster(QMainWindow):
         self.teilnehmer = QTreeWidget()
         self.teilnehmer.setHeaderLabels(["Teilnehmer", "Band/Kanal", "Status", "Ort", "Beschreibung"])
         self.teilnehmer.setRootIsDecorated(False)
-        self.teilnehmer.header().setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        # Darstellung als Karten: alle Angaben stehen in Spalte 0, die übrigen Spalten
+        # halten nur die Daten (Rechtsklick, Vergleich usw. bleiben unverändert)
+        self.teilnehmer.setObjectName("karten")
+        self.teilnehmer.setHeaderHidden(True)
+        for sp in range(1, 5):
+            self.teilnehmer.setColumnHidden(sp, True)
+        self.teilnehmer.setUniformRowHeights(True)
+        self.teilnehmer.setIndentation(0)
+        self.teilnehmer.setMouseTracking(True)
+        self.teilnehmer.setVerticalScrollMode(QTreeWidget.ScrollPerPixel)
         self.teilnehmer.setContextMenuPolicy(Qt.CustomContextMenu)
         self.teilnehmer.customContextMenuRequested.connect(self._teilnehmer_menue)
         # oben: Reiter Teilnehmer, Ereignisse und (fuer Admins) die Verwaltungslisten
@@ -1287,7 +1321,8 @@ class Hauptfenster(QMainWindow):
         self._eigene_aktionen = {}               # Kennung -> Zeitpunkt der eigenen Admin-Aktion
         self.admin_listen = {}            # Kennbyte -> QTreeWidget
         self._vorige_teilnehmer = None
-        teil_box = self.reiter_oben
+        self.teilnehmer.setItemDelegate(TeilnehmerKarte(self))
+        teil_box = _karte(self.reiter_oben)
 
         # unten in der Mitte: Chat
         self.chat = QTextBrowser()
@@ -1303,18 +1338,34 @@ class Hauptfenster(QMainWindow):
         zeile.addWidget(self.empfaenger)
         zeile.addWidget(self.eingabe, 1)
         zeile.addWidget(senden)
-        chat_box = QWidget()
-        rl = QVBoxLayout(chat_box)
-        rl.setContentsMargins(0, 0, 0, 0)
-        rl.addWidget(_titel("Chat"))
+        chat_box = _karte()
+        rl = chat_box.layout()
+        chat_kopf = QHBoxLayout()
+        chat_kopf.setContentsMargins(0, 0, 0, 0)
+        chat_kopf.addWidget(_titel("Chat"))
+        chat_kopf.addStretch(1)
+        self.chat_knopf = QPushButton()                 # Chat ein-/ausklappen
+        self.chat_knopf.setObjectName("klein")
+        self.chat_knopf.setFixedSize(30, 26)
+        self.chat_knopf.setFocusPolicy(Qt.NoFocus)      # Leertaste (Sprechtaste) nie auslösen
+        self.chat_knopf.clicked.connect(lambda: self._chat_umschalten(not self.chat.isVisible()))
+        chat_kopf.addWidget(self.chat_knopf)
+        rl.addLayout(chat_kopf)
         rl.addWidget(self.chat, 1)
-        rl.addLayout(zeile)
+        self.chat_zeile = QWidget()
+        self.chat_zeile.setLayout(zeile)
+        zeile.setContentsMargins(0, 0, 0, 0)
+        rl.addWidget(self.chat_zeile)
+        self.chat_box = chat_box
 
         mitte_teiler = QSplitter(Qt.Vertical)      # oben Teilnehmer, unten Chat
         mitte_teiler.addWidget(teil_box)
         mitte_teiler.addWidget(chat_box)
-        mitte_teiler.setStretchFactor(0, 1)
-        mitte_teiler.setStretchFactor(1, 1)
+        mitte_teiler.setStretchFactor(0, 3)
+        mitte_teiler.setStretchFactor(1, 2)
+        mitte_teiler.setSizes([480, 320])
+        self.mitte_teiler = mitte_teiler
+        self._chat_hoehe = 320
 
         teiler = QSplitter()
         teiler.addWidget(self.seitenleiste)
@@ -1375,14 +1426,27 @@ class Hauptfenster(QMainWindow):
 
         mitte = QWidget()
         ml = QVBoxLayout(mitte)
-        ml.addLayout(oben)
+        ml.setContentsMargins(12, 10, 12, 8)
+        ml.setSpacing(10)
+        kopf_karte = _karte()
+        kopf_karte.layout().setContentsMargins(12, 8, 12, 8)
+        kopf_karte.layout().addLayout(oben)
+        ml.addWidget(kopf_karte)
+        self._rx_schein = QGraphicsDropShadowEffect(self.rxtx)   # farbiger Schein um die RX/TX-Zeile
+        self._rx_schein.setOffset(0, 6)
+        self._rx_schein.setBlurRadius(28)
+        self.rxtx.setGraphicsEffect(self._rx_schein)
         ml.addWidget(self.rxtx)
         mittelzeile = QHBoxLayout()
         mittelzeile.addWidget(self.leiste_zu)
         mittelzeile.addWidget(teiler, 1)
         ml.addLayout(mittelzeile, 1)
         self._seitenleiste_umschalten(self.e.get("serverliste_offen", "1") == "1", merken=False)
-        ml.addLayout(unten)
+        self._chat_umschalten(self.e.get("chat_offen", "1") == "1", merken=False)
+        unten_karte = _karte()
+        unten_karte.layout().setContentsMargins(12, 10, 12, 10)
+        unten_karte.layout().addLayout(unten)
+        ml.addWidget(unten_karte)
         self.setCentralWidget(mitte)
         self.statusBar().showMessage("Nicht verbunden")
         self.uhr_anzeige = QLabel()                # Uhrzeit des Rechners (Systemzeit)
@@ -1397,6 +1461,34 @@ class Hauptfenster(QMainWindow):
         self._angesagt = time.localtime().tm_hour if time.localtime().tm_min <= 3 else None
 
     # ---------- Serverliste links
+    def _chat_umschalten(self, an, merken=True):
+        """Chat ein-/ausklappen. Eingeklappt bekommt die Teilnehmerliste den ganzen Platz."""
+        if an == self.chat.isVisible() and hasattr(self, "_chat_init"):
+            return
+        self._chat_init = True
+        teiler = self.mitte_teiler
+        if not an:
+            groessen = teiler.sizes()
+            if len(groessen) == 2 and groessen[1] > 80:
+                self._chat_hoehe = groessen[1]
+        self.chat.setVisible(an)
+        self.chat_zeile.setVisible(an)
+        self.chat_knopf.setText("▾" if an else "▴")
+        self.chat_knopf.setToolTip("Chat einklappen" if an else "Chat aufklappen")
+        if an:
+            self.chat_box.setMaximumHeight(16777215)
+            gesamt = sum(teiler.sizes())
+            h = max(150, min(self._chat_hoehe, int(gesamt * 0.4)))
+            teiler.setSizes([max(100, gesamt - h), h])
+        else:
+            self.chat_box.setMaximumHeight(self.chat_box.layout().contentsMargins().top()
+                                           + self.chat_box.layout().contentsMargins().bottom()
+                                           + self.chat_knopf.height() + 4)
+        teiler.handle(1).setEnabled(an)
+        if merken:
+            self.e["chat_offen"] = "1" if an else "0"
+            speichere_einstellungen(self.e)
+
     def _seitenleiste_umschalten(self, an, merken=True):
         self.seitenleiste.setVisible(an)
         self.leiste_zu.setVisible(not an)
@@ -1435,6 +1527,7 @@ class Hauptfenster(QMainWindow):
         self.serverbaum.clear()
         sm_name = (self.e.get("sysman") or "Systemmanager").split(":")[0]
         sm = QTreeWidgetItem([sm_name])
+        sm.setData(0, Qt.UserRole + 5, "sm")
         self.serverbaum.addTopLevelItem(sm)
         host = self.server.currentText().strip()
         verbunden_mit = host if (self.client and self.client.lauf) else ""
@@ -1454,6 +1547,10 @@ class Hauptfenster(QMainWindow):
             s_item = QTreeWidgetItem([f"{srv['host']} - {srv['port']}  ({anzahl})"])
             s_item.setToolTip(0, adr)
             eigener = adr == verbunden_mit
+            s_item.setData(0, Qt.UserRole + 5, "srv")
+            s_item.setData(0, Qt.UserRole + 7, adr)
+            s_item.setData(0, Qt.UserRole + 8, anzahl)
+            s_item.setData(0, Qt.UserRole + 9, eigener)
             if eigener:
                 f = s_item.font(0)
                 f.setBold(True)
@@ -1464,13 +1561,19 @@ class Hauptfenster(QMainWindow):
                                           if r["teilnehmer"] else r["name"]])
                 r_item.setData(0, Qt.UserRole, (adr, r["name"]))
                 r_item.setToolTip(0, "Doppelklick: in diesen Raum gehen")
+                r_item.setData(0, Qt.UserRole + 5, "raum")
+                r_item.setData(0, Qt.UserRole + 7, r["name"])
+                r_item.setData(0, Qt.UserRole + 8, len(r["teilnehmer"]))
+                r_item.setData(0, Qt.UserRole + 9, eigener and r["name"] == aktueller_raum)
                 if eigener and r["name"] == aktueller_raum:
                     f = r_item.font(0)
                     f.setBold(True)
                     r_item.setFont(0, f)
                 for t in r["teilnehmer"]:
                     t_item = QTreeWidgetItem([t.get("ON", "?")])
-                    t_item.setIcon(0, symbol(teilnehmer_typ(t), FARBE_DA))
+                    t_item.setIcon(0, symbol(teilnehmer_typ(t), status_farbe(t), verbotszeichen(t)))
+                    t_item.setData(0, Qt.UserRole + 5, "tn")
+                    t_item.setData(0, Qt.UserRole + 7, t.get("ON", "?"))
                     t_item.setToolTip(0, ", ".join(x for x in (t.get("BC"), t.get("CT"), t.get("NN"), t.get("DS")) if x))
                     r_item.addChild(t_item)
                 s_item.addChild(r_item)
@@ -1484,6 +1587,30 @@ class Hauptfenster(QMainWindow):
         else:
             sm.setText(0, f"{sm_name}  – Serverliste wird geladen …")
         sm.setExpanded(True)
+        self._baum_filtern()
+
+    def _baum_filtern(self, _text=None):
+        """Suchfeld über der Serverliste: zeigt nur Server, deren Name oder Räume passen."""
+        such = self.baum_suche.text().strip().lower() if hasattr(self, "baum_suche") else ""
+        for i in range(self.serverbaum.topLevelItemCount()):
+            top = self.serverbaum.topLevelItem(i)
+            for j in range(top.childCount()):
+                srv = top.child(j)
+                treffer_raum = False
+                for k in range(srv.childCount()):
+                    raum = srv.child(k)
+                    tn_treffer = bool(such) and any(
+                        such in (raum.child(n).data(0, Qt.UserRole + 7) or "").lower()
+                        for n in range(raum.childCount()))
+                    passt = not such or such in (raum.data(0, Qt.UserRole + 7) or "").lower() or tn_treffer
+                    if tn_treffer:
+                        raum.setExpanded(True)
+                    treffer_raum = treffer_raum or (bool(such) and passt)
+                    raum.setHidden(bool(such) and not passt and such not in (srv.data(0, Qt.UserRole + 7) or "").lower())
+                passt_srv = not such or such in (srv.data(0, Qt.UserRole + 7) or "").lower() or treffer_raum
+                srv.setHidden(not passt_srv)
+                if such and treffer_raum:
+                    srv.setExpanded(True)
 
     def _baum_doppelklick(self, item, _spalte):
         ziel = item.data(0, Qt.UserRole)
@@ -1503,23 +1630,37 @@ class Hauptfenster(QMainWindow):
 
     def _rxtx(self, modus, text=""):
         """Anzeige oben: Ruhe, RX (jemand spricht) oder TX (du sendest)."""
-        f = farbmodi.FARBMODI.get(self.e.get("farbmodus"), farbmodi.FARBMODI[farbmodi.STANDARD_MODUS])
+        f = farbmodi.farben(self.e.get("farbmodus"))
+        verlauf = farbmodi.verlauf
         if modus == "rx":
-            inhalt, hg, fg = f"{time.strftime('%H:%M:%S')}  –  RX: {text}", "#1f6f3f", "#eafff1"
+            inhalt, hg, fg, schein = f"{time.strftime('%H:%M:%S')}  –  RX: {text}", \
+                verlauf("#15964a", "#22c55e"), "#ffffff", "#22c55e"
         elif modus == "tx":
-            inhalt, hg, fg = f"{time.strftime('%H:%M:%S')}  –  TX: {text or 'du sendest'}", "#a32626", "#ffffff"
+            inhalt, hg, fg, schein = f"{time.strftime('%H:%M:%S')}  –  TX: {text or 'du sendest'}", \
+                verlauf("#c81e1e", "#ef4444"), "#ffffff", "#ef4444"
         elif modus == "tx_ende":                     # letzte Sekunden der Sendezeit
-            inhalt, hg, fg = f"{time.strftime('%H:%M:%S')}  –  TX: {text}", "#d4730f", "#ffffff"
+            inhalt, hg, fg, schein = f"{time.strftime('%H:%M:%S')}  –  TX: {text}", \
+                verlauf("#c2570c", "#f59e0b"), "#ffffff", "#f59e0b"
         elif modus == "warte":
-            inhalt, hg, fg = "TX: warte auf Sendeerlaubnis …", "#7a5a12", "#fff6dc"
+            inhalt, hg, fg, schein = "TX: warte auf Sendeerlaubnis …", \
+                verlauf("#8a6410", "#c08a1a"), "#fff8e6", "#c08a1a"
         else:
             verbunden = bool(self.client and self.client.lauf)
             inhalt = "Bereit  ·  kein Durchgang" if verbunden else "Nicht verbunden"
-            hg, fg = f["flaeche"], f["gedimmt"]
+            hg, fg, schein = f["flaeche"], f["gedimmt"], None
         self._rxtx_modus = modus
-        self.rxtx.setText(inhalt)
-        self.rxtx.setStyleSheet(f"QLabel#rxtx{{background:{hg};color:{fg};border-radius:10px;"
-                                f"font-size:18px;font-weight:bold;letter-spacing:1px;padding:6px}}")
+        punkt = "●  " if schein else ""
+        self.rxtx.setText(punkt + inhalt)
+        rand = "none" if schein else f"1px solid {f['rand']}"
+        self.rxtx.setStyleSheet(f"QLabel#rxtx{{background:{hg};color:{fg};border-radius:14px;border:{rand};"
+                                f"font-size:19px;font-weight:bold;letter-spacing:0.5px;padding:8px 18px}}")
+        schein_an = getattr(self, "_rx_schein", None)
+        if schein_an is not None:
+            schein_an.setEnabled(bool(schein))
+            if schein:
+                c = QColor(schein)
+                c.setAlpha(110)
+                schein_an.setColor(c)
 
     def farbmodus(self, name, speichern=True):
         if speichern:
@@ -1814,6 +1955,8 @@ class Hauptfenster(QMainWindow):
             self._zeige_chat(d)
             if d.get("id") != (self.client.eigene_id if self.client else None):
                 self.toene.spiele("chat")
+                if not self.chat.isVisible():     # Nachricht eines Teilnehmers: Chat klappt auf
+                    self._chat_umschalten(True)   # (ohne Fokus zu nehmen, Sprechtaste bleibt frei)
         elif art == "spricht":
             wer = (d["wer"] or {}).get("ON", f"Teilnehmer {d['nr']}")
             ort = (d["wer"] or {}).get("CT", "")
@@ -2337,6 +2480,8 @@ class Hauptfenster(QMainWindow):
                 item.setToolTip(0, "von einem Admin stummgeschaltet")
             elif nur_hoeren(t):
                 item.setToolTip(0, "darf laut Zugriffsliste nur hören")
+            else:
+                item.setToolTip(0, "\n".join(x for x in (t.get("ON"), t.get("BC"), ort, t.get("DS")) if x))
             if t.get("ID") == (self.client.eigene_id if self.client else None):
                 f = item.font(0)
                 f.setBold(True)
@@ -2364,9 +2509,7 @@ class Hauptfenster(QMainWindow):
             it.setIcon(0, symbol(it.data(0, Qt.UserRole + 2) or "pc",
                                  FARBE_SENDET if aktiv else (it.data(0, Qt.UserRole + 1) or FARBE_DA),
                                  bool(it.data(0, Qt.UserRole + 3))))
-            farbe = QColor(farbmodi.farbe(self.e.get("farbmodus"), "spricht"))
-            for s in range(5):
-                it.setBackground(s, farbe if aktiv else QColor(0, 0, 0, 0))
+            it.setData(0, Qt.UserRole + 6, bool(aktiv))
 
     def _teilnehmer_menue(self, pos):
         it = self.teilnehmer.itemAt(pos)
@@ -2405,7 +2548,8 @@ class Hauptfenster(QMainWindow):
             self.chat.append(f'<span style="color:#888">{zeit}</span> '
                              f'<b style="color:{self._chatfarbe("privat")}">[privat] {von}:</b> {text}')
         else:
-            self.chat.append(f'<span style="color:#888">{zeit}</span> <b>{von}:</b> {text}')
+            self.chat.append(f'<span style="color:#888">{zeit}</span> '
+                             f'<b style="color:{self._chatfarbe("name")}">{von}:</b> {text}')
         self.chat.moveCursor(QTextCursor.End)
 
     def _chatfarbe(self, art):
@@ -2414,6 +2558,8 @@ class Hauptfenster(QMainWindow):
         hell = sum(int(hg[i:i + 2], 16) for i in (0, 2, 4)) > 3 * 150
         if art == "privat":
             return "#8a3fb8" if hell else "#c792ea"
+        if art == "name":
+            return farbmodi.farbe(self.e.get("farbmodus"), "akzent")
         return "#2457b3" if hell else "#8fb4ff"
 
     def chat_hinweis(self, text):
@@ -2565,6 +2711,325 @@ class Hauptfenster(QMainWindow):
             self.ton.schliessen()
         speichere_einstellungen(self.e)
         super().closeEvent(ev)
+
+
+def _karte(inhalt=None):
+    """Abgerundete Fläche (Karte) wie im übrigen Design; inhalt = Widget, das hineinkommt."""
+    k = QFrame()
+    k.setObjectName("karte")
+    lay = QVBoxLayout(k)
+    lay.setContentsMargins(12, 10, 12, 12)
+    lay.setSpacing(6)
+    if inhalt is not None:
+        lay.addWidget(inhalt)
+    return k
+
+
+class ZeilenFarbe(QStyledItemDelegate):
+    """Zeigt die Hintergrundfarbe einer Zeile (z. B. wer gerade spricht) auch mit Stylesheet an."""
+
+    def paint(self, maler, option, index):
+        hg = index.data(Qt.BackgroundRole)
+        if hg is not None and hg.color().alpha():
+            maler.fillRect(option.rect, hg)
+        super().paint(maler, option, index)
+
+
+class StatusPille(ZeilenFarbe):
+    """Zeichnet die Status-Spalte der Teilnehmerliste als farbige Pille (QRV grün, QRL gelb, QRT grau)."""
+
+    def paint(self, maler, option, index):
+        text = index.data() or ""
+        if not text:
+            return super().paint(maler, option, index)
+        hg = index.data(Qt.BackgroundRole)
+        if hg is not None and hg.color().alpha():
+            maler.fillRect(option.rect, hg)
+        self.initStyleOption(option, index)
+        option.text = ""
+        QApplication.style().drawControl(QStyle.CE_ItemViewItem, option, maler, option.widget)
+        farbe = QColor(index.siblingAtColumn(0).data(Qt.UserRole + 1) or FARBE_DA)
+        maler.save()
+        maler.setRenderHint(QPainter.Antialiasing)
+        fm = option.fontMetrics
+        b = fm.horizontalAdvance(text) + 20
+        h = fm.height() + 6
+        r = option.rect
+        kasten = r.adjusted(2, (r.height() - h) // 2, 0, 0)
+        kasten.setWidth(min(b, r.width() - 4))
+        kasten.setHeight(h)
+        hg = QColor(farbe)
+        hg.setAlpha(45)
+        maler.setPen(Qt.NoPen)
+        maler.setBrush(hg)
+        maler.drawRoundedRect(kasten, h / 2, h / 2)
+        f = option.font
+        f.setBold(True)
+        maler.setFont(f)
+        hell = farbmodi.ist_hell(getattr(self.parent(), "e", {}).get("farbmodus"))
+        maler.setPen(farbe.darker(150) if hell else farbe.lighter(115))
+        maler.drawText(kasten, Qt.AlignCenter, text)
+        maler.restore()
+
+
+def _schrift(basis, delta=0, fett=False):
+    """Schrift relativ zur Grundschrift (funktioniert mit Pixel- und Punktgrößen)."""
+    f = QFont(basis)
+    if f.pixelSize() > 0:
+        f.setPixelSize(max(8, f.pixelSize() + delta))
+    elif f.pointSizeF() > 0:
+        f.setPointSizeF(max(6.0, f.pointSizeF() + delta * 0.75))
+    f.setBold(fett)
+    return f
+
+
+def _pille(maler, rechts, mitte_y, text, farbe, fm, gefuellt=True, max_breite=150):
+    """Zeichnet eine abgerundete Plakette, rechtsbündig bis x=rechts. Gibt ihren linken Rand zurück."""
+    text = fm.elidedText(text, Qt.ElideRight, max_breite)
+    b = fm.horizontalAdvance(text) + 18
+    h = fm.height() + 6
+    kasten = QRectF(rechts - b, mitte_y - h / 2, b, h)
+    c = QColor(farbe)
+    if gefuellt:
+        hg = QColor(c)
+        hg.setAlpha(48)
+        maler.setPen(Qt.NoPen)
+        maler.setBrush(hg)
+    else:
+        rand = QColor(c)
+        rand.setAlpha(150)
+        maler.setPen(QPen(rand, 1))
+        maler.setBrush(Qt.NoBrush)
+    maler.drawRoundedRect(kasten, h / 2, h / 2)
+    maler.setPen(c)
+    maler.drawText(kasten, Qt.AlignCenter, text)
+    return rechts - b
+
+
+class TeilnehmerKarte(QStyledItemDelegate):
+    """Teilnehmer als Karte: Symbol je Art, farbiger Rand (Status), Rufzeichen groß,
+    Ort und Beschreibung darunter, rechts Status- und Kanal-Plakette."""
+
+    def _farben(self):
+        fenster = self.parent()
+        name = getattr(fenster, "e", {}).get("farbmodus")
+        return farbmodi.farben(name), farbmodi.ist_hell(name)
+
+    def sizeHint(self, option, index):
+        fm = option.fontMetrics
+        return QSize(200, fm.height() * 2 + 26)
+
+    def paint(self, maler, option, index):
+        f, hell = self._farben()
+        m = index.model()
+        zeile = index.row()
+        daten = [m.index(zeile, sp, index.parent()).data() or "" for sp in range(5)]
+        on, band, status, ort, beschr = daten
+        statusfarbe = QColor(index.data(Qt.UserRole + 1) or FARBE_DA)
+        typ = index.data(Qt.UserRole + 2) or "pc"
+        verbot = bool(index.data(Qt.UserRole + 3))
+        spricht = bool(index.data(Qt.UserRole + 6))
+        fenster = self.parent()
+        client = getattr(fenster, "client", None)
+        eigen = bool(client and index.data(Qt.UserRole) and index.data(Qt.UserRole) == client.eigene_id)
+        gedimmt_zeile = index.data(Qt.ForegroundRole) is not None
+        gewaehlt = bool(option.state & QStyle.State_Selected)
+        ueber = bool(option.state & QStyle.State_MouseOver)
+
+        maler.save()
+        maler.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(option.rect).adjusted(2, 3, -4, -3)
+        akzent = QColor(f["akzent"])
+        rot = QColor(FARBE_SENDET)
+        # Kartenfläche
+        hg = QColor(f["feld"])
+        if spricht:
+            hg = QColor(farbmodi._mische(f["feld"], FARBE_SENDET, 0.16))
+        elif gewaehlt:
+            hg = QColor(farbmodi._mische(f["feld"], f["akzent"], 0.16))
+        elif ueber:
+            hg = QColor(farbmodi._mische(f["feld"], f["akzent"], 0.07))
+        rand = rot if spricht else akzent if gewaehlt else QColor(f["rand"])
+        maler.setPen(QPen(rand, 1.5 if (spricht or gewaehlt) else 1))
+        maler.setBrush(hg)
+        maler.drawRoundedRect(r, 12, 12)
+        # farbiger Streifen links (Status)
+        streifen = rot if spricht else statusfarbe
+        pfad = QPainterPath()
+        pfad.addRoundedRect(r, 12, 12)
+        maler.setClipPath(pfad)
+        maler.fillRect(QRectF(r.left(), r.top(), 4, r.height()), streifen)
+        maler.setClipping(False)
+        # Symbolkasten
+        k = min(40.0, r.height() - 14)
+        kasten = QRectF(r.left() + 14, r.center().y() - k / 2, k, k)
+        kh = QColor(streifen)
+        kh.setAlpha(40)
+        maler.setPen(Qt.NoPen)
+        maler.setBrush(kh)
+        maler.drawRoundedRect(kasten, 10, 10)
+        gr = int(k * 0.55)
+        pm = symbol(typ, (FARBE_SENDET if spricht else statusfarbe.name()), verbot, gr).pixmap(gr, gr)
+        maler.drawPixmap(int(kasten.center().x() - gr / 2), int(kasten.center().y() - gr / 2), pm)
+        punkt = QRectF(kasten.right() - 8, kasten.bottom() - 8, 11, 11)
+        maler.setPen(QPen(hg, 2))
+        maler.setBrush(streifen)
+        maler.drawEllipse(punkt)
+        # Plaketten rechts
+        klein = _schrift(option.font, -2, True)
+        maler.setFont(klein)
+        fmk = QFontMetrics(klein)
+        x = r.right() - 14
+        mitte = r.center().y()
+        frequenz = band if typ == "gateway" else ""    # Gateways: Frequenz vorne beim Rufzeichen
+        if band and not frequenz:
+            x = _pille(maler, x, mitte, band, QColor(f["gedimmt"]), fmk, gefuellt=False, max_breite=130) - 8
+        st_text = T("sendet") if spricht else status
+        st_farbe = rot if spricht else statusfarbe
+        if hell and not spricht:
+            st_farbe = st_farbe.darker(150)
+        x = _pille(maler, x, mitte, st_text, st_farbe if hell else st_farbe.lighter(110), fmk) - 12
+        # Text
+        tx = kasten.right() + 14
+        breite = max(40.0, x - tx)
+        rufz, _, name = on.partition(", ")
+        gross = _schrift(option.font, 3, True)
+        fmg = QFontMetrics(gross)
+        textfarbe = QColor(f["gedimmt"]) if gedimmt_zeile else QColor(f["text"])
+        y1 = r.top() + (r.height() - fmg.height() - option.fontMetrics.height() - 4) / 2
+        maler.setFont(gross)
+        maler.setPen(textfarbe)
+        # Platz für die Frequenz-Plakette reservieren, damit sie immer sichtbar bleibt
+        fmf = QFontMetrics(_schrift(option.font, -1, True))
+        freq_t = fmf.elidedText(frequenz, Qt.ElideRight, int(max(40, breite * 0.6))) if frequenz else ""
+        freq_b = fmf.horizontalAdvance(freq_t) + 20 if freq_t else 0
+        rufz_t = fmg.elidedText(rufz, Qt.ElideRight, int(max(30, breite - freq_b - 8)))
+        maler.drawText(QRectF(tx, y1, breite, fmg.height()), Qt.AlignLeft | Qt.AlignVCenter, rufz_t)
+        nx = tx + fmg.horizontalAdvance(rufz_t) + 8
+        maler.setFont(option.font)
+        name_platz = tx + breite - nx - (freq_b + 8 if freq_b else 0)
+        if name and name_platz > 20:
+            maler.setPen(QColor(f["gedimmt"]) if gedimmt_zeile else QColor(farbmodi._mische(f["text"], f["gedimmt"], 0.3)))
+            name_t = option.fontMetrics.elidedText(name, Qt.ElideRight, int(name_platz))
+            maler.drawText(QRectF(nx, y1, name_platz, fmg.height()), Qt.AlignLeft | Qt.AlignVCenter, name_t)
+            nx += option.fontMetrics.horizontalAdvance(name_t) + 8
+        if freq_t:                                     # Frequenz gut lesbar, farbig hinterlegt
+            fkasten = QRectF(nx, y1 + (fmg.height() - fmf.height() - 6) / 2, freq_b, fmf.height() + 6)
+            fc = QColor(f["akzent"])
+            fh = QColor(fc)
+            fh.setAlpha(55)
+            maler.setPen(QPen(QColor(fc.red(), fc.green(), fc.blue(), 140), 1))
+            maler.setBrush(fh)
+            maler.drawRoundedRect(fkasten, fkasten.height() / 2, fkasten.height() / 2)
+            maler.setFont(_schrift(option.font, -1, True))
+            maler.setPen(fc.darker(160) if hell else fc.lighter(125))
+            maler.drawText(fkasten, Qt.AlignCenter, freq_t)
+            maler.setFont(option.font)
+            nx += freq_b + 8
+        if eigen and nx + 30 < tx + breite:
+            maler.setFont(klein)
+            _pille(maler, nx + fmk.horizontalAdvance(T("du")) + 18, y1 + fmg.height() / 2, T("du"), akzent, fmk,
+                   gefuellt=False)
+        zeile2 = "  ·  ".join(x for x in (ort, beschr) if x)
+        maler.setFont(option.font)
+        maler.setPen(QColor(f["gedimmt"]))
+        maler.drawText(QRectF(tx, y1 + fmg.height() + 4, breite, option.fontMetrics.height()),
+                       Qt.AlignLeft | Qt.AlignVCenter,
+                       option.fontMetrics.elidedText(zeile2, Qt.ElideRight, int(breite)))
+        maler.restore()
+
+
+class ServerZeile(QStyledItemDelegate):
+    """Serverliste: Server als Zeile mit Teilnehmerzahl, Räume als Chips, aktueller Raum hervorgehoben."""
+
+    def _farben(self):
+        name = getattr(self.parent(), "e", {}).get("farbmodus")
+        return farbmodi.farben(name), farbmodi.ist_hell(name)
+
+    def sizeHint(self, option, index):
+        art = index.data(Qt.UserRole + 5) or ""
+        h = option.fontMetrics.height()
+        return QSize(100, {"srv": h + 18, "raum": h + 14, "tn": h + 8}.get(art, h + 16))
+
+    def paint(self, maler, option, index):
+        art = index.data(Qt.UserRole + 5) or ""
+        if not art:
+            return super().paint(maler, option, index)
+        f, hell = self._farben()
+        maler.save()
+        maler.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(option.rect).adjusted(0, 2, -4, -2)
+        name = index.data(Qt.UserRole + 7) or ""
+        zahl = index.data(Qt.UserRole + 8)
+        aktiv = bool(index.data(Qt.UserRole + 9))
+        ueber = bool(option.state & QStyle.State_MouseOver)
+        gewaehlt = bool(option.state & QStyle.State_Selected)
+        akzent = QColor(f["akzent"])
+        fm = option.fontMetrics
+        klein = _schrift(option.font, -2, True)
+        fmk = QFontMetrics(klein)
+        if art == "sm":
+            maler.setFont(klein)
+            maler.setPen(QColor(f["gedimmt"]))
+            maler.drawText(r.adjusted(4, 0, 0, 0), Qt.AlignLeft | Qt.AlignVCenter,
+                           fmk.elidedText(index.data() or "", Qt.ElideRight, int(r.width() - 8)).upper())
+            maler.restore()
+            return
+        if aktiv and art == "raum":
+            verlauf = QLinearGradient(r.topLeft(), r.bottomRight())
+            verlauf.setColorAt(0, QColor(f["akzent"]))
+            verlauf.setColorAt(1, QColor(f["akzent2"]))
+            maler.setPen(Qt.NoPen)
+            maler.setBrush(verlauf)
+            maler.drawRoundedRect(r, 9, 9)
+        elif art in ("srv", "raum") and (ueber or gewaehlt or aktiv):
+            c = QColor(farbmodi._mische(f["flaeche"], f["akzent"], 0.18 if gewaehlt else 0.12 if aktiv else 0.07))
+            maler.setPen(QPen(QColor(f["akzent"]) if (aktiv and art == "srv") else Qt.transparent, 1))
+            maler.setBrush(c)
+            maler.drawRoundedRect(r, 9, 9)
+        x = r.left() + 8
+        rechts = r.right() - 8
+        mitte = r.center().y()
+        weiss = QColor("#ffffff")
+        if zahl:
+            maler.setFont(klein)
+            farbe_z = weiss if (aktiv and art == "raum") else (akzent if art == "srv" else QColor(f["gedimmt"]))
+            rechts = _pille(maler, rechts, mitte, str(zahl), farbe_z, fmk, gefuellt=True) - 6
+        if art == "srv":
+            host, _, port = name.partition(":")
+            fett = QFont(option.font)
+            fett.setBold(True)
+            fmf = QFontMetrics(fett)
+            maler.setFont(fett)
+            maler.setPen(QColor(f["text"]))
+            platz = rechts - x
+            port_t = f":{port}" if port else ""
+            host_t = fmf.elidedText(host, Qt.ElideMiddle, int(max(20, platz - fm.horizontalAdvance(port_t) - 4)))
+            maler.drawText(QRectF(x, r.top(), platz, r.height()), Qt.AlignLeft | Qt.AlignVCenter, host_t)
+            maler.setFont(option.font)
+            maler.setPen(QColor(f["gedimmt"]))
+            px = x + fmf.horizontalAdvance(host_t) + 2
+            maler.drawText(QRectF(px, r.top(), max(0, rechts - px), r.height()), Qt.AlignLeft | Qt.AlignVCenter, port_t)
+        elif art == "raum":
+            maler.setFont(option.font)
+            maler.setPen(weiss if aktiv else QColor(f["gedimmt"]))
+            maler.drawText(QRectF(x, r.top(), 14, r.height()), Qt.AlignLeft | Qt.AlignVCenter, "#")
+            if aktiv:
+                fett = QFont(option.font)
+                fett.setBold(True)
+                maler.setFont(fett)
+            maler.setPen(weiss if aktiv else QColor(f["text"]))
+            maler.drawText(QRectF(x + 14, r.top(), rechts - x - 14, r.height()), Qt.AlignLeft | Qt.AlignVCenter,
+                           fm.elidedText(name, Qt.ElideRight, int(rechts - x - 14)))
+        else:                                    # Teilnehmer im Raum
+            icon = index.data(Qt.DecorationRole)
+            if icon is not None:
+                icon.paint(maler, int(x), int(mitte - 8), 16, 16)
+            maler.setFont(option.font)
+            maler.setPen(QColor(f["gedimmt"]))
+            maler.drawText(QRectF(x + 22, r.top(), rechts - x - 22, r.height()), Qt.AlignLeft | Qt.AlignVCenter,
+                           fm.elidedText(name, Qt.ElideRight, int(rechts - x - 22)))
+        maler.restore()
 
 
 def _titel(text):

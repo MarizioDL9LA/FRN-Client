@@ -4,6 +4,10 @@ Jeder Modus besteht aus wenigen Grundfarben; daraus wird das Qt-Stylesheet gebau
 """
 
 FARBMODI = {
+    "Türkisblau": dict(
+        hintergrund="#121a24", flaeche="#1a2430", feld="#202d3c", rand="#2c3b4e",
+        text="#e6edf3", gedimmt="#8fa1b5", akzent="#22c3b0", akzent2="#3a9bf5", akzent_text="#ffffff",
+        sprechen="#16a34a", senden="#dc2626", markierung="#1f4a55", spricht="#3a2230"),
     "Mitternachtsblau": dict(
         hintergrund="#1b2333", flaeche="#243047", feld="#2c3a55", rand="#3a4a6a",
         text="#e3e8f2", gedimmt="#8b97ad", akzent="#4f8cff", akzent_text="#ffffff",
@@ -46,7 +50,7 @@ FARBMODI = {
         sprechen="#2e8b57", senden="#c62828", markierung="#cfe0ff", spricht="#ffe9a8"),
 }
 
-STANDARD_MODUS = "Mitternachtsblau"
+STANDARD_MODUS = "Türkisblau"
 
 
 def _rgba(hexfarbe, deckkraft):
@@ -55,67 +59,155 @@ def _rgba(hexfarbe, deckkraft):
     return f"rgba({r}, {g}, {b}, {int(deckkraft * 255)})"
 
 
+def _mische(a, b, anteil):
+    """Mischt zwei Hex-Farben (anteil = Anteil von b, 0..1)."""
+    a, b = a.lstrip("#"), b.lstrip("#")
+    w = [round(int(a[i:i + 2], 16) * (1 - anteil) + int(b[i:i + 2], 16) * anteil) for i in (0, 2, 4)]
+    return "#" + "".join(f"{x:02x}" for x in w)
+
+
+def ist_hell(name):
+    hg = FARBMODI.get(name, FARBMODI[STANDARD_MODUS])["hintergrund"].lstrip("#")
+    return sum(int(hg[i:i + 2], 16) for i in (0, 2, 4)) > 3 * 150
+
+
+def farben(name):
+    """Alle Farben eines Modus, ergaenzt um abgeleitete Werte."""
+    f = dict(FARBMODI.get(name, FARBMODI[STANDARD_MODUS]))
+    f.setdefault("akzent2", _mische(f["akzent"], "#ffffff" if not ist_hell(name) else "#000000", 0.25))
+    f["karte_oben"] = _mische(f["flaeche"], "#ffffff", 0.025)
+    f["eingabe"] = _mische(f["feld"], f["hintergrund"], 0.35)
+    return f
+
+
+def verlauf(a, b, richtung="quer"):
+    x2, y2 = (1, 1) if richtung == "quer" else (0, 1)
+    return f"qlineargradient(x1:0, y1:0, x2:{x2}, y2:{y2}, stop:0 {a}, stop:1 {b})"
+
+
+def _pfeil(farbe, richtung="unten"):
+    """Kleiner Pfeil fuer Auswahllisten als SVG-Datei (Stylesheets koennen nur Bilddateien)."""
+    import os
+    import tempfile
+    pfad = os.path.join(tempfile.gettempdir(), f"frn-client-pfeil-{richtung}-{farbe.lstrip('#')}.svg")
+    if not os.path.exists(pfad):
+        try:
+            weg, b, h = ("M1 1l4 4 4-4", 10, 6) if richtung == "unten" else ("M1 1l4 4-4 4", 6, 10)
+            with open(pfad, "w", encoding="utf-8") as d:
+                d.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{b}" height="{h}" viewBox="0 0 {b} {h}">'
+                        f'<path d="{weg}" fill="none" stroke="{farbe}" stroke-width="1.6" '
+                        f'stroke-linecap="round" stroke-linejoin="round"/></svg>')
+        except OSError:
+            return ""
+    return pfad.replace("\\", "/")
+
+
 def stylesheet(name, groesse=13):
-    f = FARBMODI.get(name, FARBMODI[STANDARD_MODUS])
+    f = farben(name)
+    akz = verlauf(f["akzent"], f["akzent2"])
+    akz_hover = verlauf(_mische(f["akzent"], "#ffffff", 0.12), _mische(f["akzent2"], "#ffffff", 0.12))
+    gruen = verlauf(f["sprechen"], _mische(f["sprechen"], "#ffffff", 0.22))
+    rot = verlauf(f["senden"], _mische(f["senden"], "#ffffff", 0.18))
     return f"""
-    QWidget {{ background: {f['hintergrund']}; color: {f['text']}; font-size: {groesse}px; }}
-    QMainWindow, QDialog {{ background: {f['hintergrund']}; }}
+    QWidget {{ color: {f['text']}; font-size: {groesse}px; }}
+    QMainWindow, QDialog, QMessageBox, QInputDialog {{ background: {f['hintergrund']}; }}
     QLabel {{ background: transparent; }}
+    QToolTip {{ background: {f['feld']}; color: {f['text']}; border: 1px solid {f['rand']};
+        border-radius: 6px; padding: 5px 8px; }}
     QLabel#titel {{ color: {f['gedimmt']}; font-weight: bold; text-transform: uppercase;
-                   font-size: {groesse - 2}px; letter-spacing: 1px; padding: 4px 2px 2px 2px; }}
-    QMenuBar, QMenu {{ background: {f['flaeche']}; color: {f['text']}; }}
-    QMenu::item:selected, QMenuBar::item:selected {{ background: {f['markierung']}; }}
-    QStatusBar {{ background: {f['flaeche']}; color: {f['gedimmt']}; }}
-    QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{
-        background: {f['feld']}; border: 1px solid {f['rand']}; border-radius: 6px;
-        padding: 5px 8px; selection-background-color: {f['akzent']}; }}
-    QLineEdit:focus, QComboBox:focus {{ border: 1px solid {f['akzent']}; }}
-    QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QPushButton:disabled {{
+                   font-size: {groesse - 2}px; letter-spacing: 1.5px; padding: 2px 2px 6px 2px; }}
+    QLabel#marke {{ font-size: {groesse + 4}px; font-weight: 700; padding: 0 6px 0 2px; }}
+    QLabel#marke_punkt {{ background: {akz}; color: #ffffff; border-radius: 9px;
+        min-width: 30px; max-width: 30px; min-height: 30px; max-height: 30px; font-size: 15px; }}
+    QFrame#karte {{ background: {verlauf(f['karte_oben'], f['flaeche'], 'senkrecht')};
+        border: 1px solid {f['rand']}; border-radius: 16px; }}
+    QMenuBar {{ background: {f['hintergrund']}; color: {f['gedimmt']}; padding: 2px 6px; }}
+    QMenuBar::item {{ background: transparent; padding: 4px 10px; border-radius: 6px; }}
+    QMenu {{ background: {f['flaeche']}; color: {f['text']}; border: 1px solid {f['rand']};
+        border-radius: 10px; padding: 6px; }}
+    QMenu::item {{ padding: 6px 22px 6px 14px; border-radius: 6px; background: transparent; }}
+    QMenu::item:selected, QMenuBar::item:selected {{ background: {f['markierung']}; color: {f['text']}; }}
+    QMenu::separator {{ height: 1px; background: {f['rand']}; margin: 5px 8px; }}
+    QStatusBar {{ background: {f['hintergrund']}; color: {f['gedimmt']}; border-top: 1px solid {f['rand']}; }}
+    QStatusBar QLabel {{ color: {f['text']}; padding: 0 8px; }}
+    QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QKeySequenceEdit {{
+        background: {f['eingabe']}; border: 1px solid {f['rand']}; border-radius: 9px;
+        padding: 6px 10px; selection-background-color: {f['akzent']}; selection-color: #ffffff; }}
+    QComboBox::drop-down {{ border: none; width: 22px; }}
+    QComboBox::down-arrow {{ image: url("{_pfeil(f['gedimmt'])}"); width: 10px; height: 6px; margin-right: 8px; }}
+    QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {{ border: 1px solid {f['akzent']}; }}
+    QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled {{
         background: {f['flaeche']}; color: {f['gedimmt']}; border: 1px dashed {f['rand']}; }}
+    QCheckBox, QRadioButton {{ background: transparent; spacing: 8px; }}
     QCheckBox:disabled {{ color: {f['gedimmt']}; }}
-    QComboBox QAbstractItemView {{ background: {f['feld']}; border: 1px solid {f['rand']};
-        selection-background-color: {f['markierung']}; }}
-    QTextBrowser, QListWidget, QTreeWidget {{
-        background: {f['flaeche']}; border: 1px solid {f['rand']}; border-radius: 8px; padding: 4px; }}
-    QListWidget::item, QTreeWidget::item {{ padding: 4px; border-radius: 4px; }}
+    QCheckBox::indicator {{ width: 18px; height: 18px; border-radius: 5px; border: 1px solid {f['rand']};
+        background: {f['eingabe']}; }}
+    QCheckBox::indicator:checked {{ background: {akz}; border: 1px solid {f['akzent']}; }}
+    QComboBox QAbstractItemView {{ background: {f['flaeche']}; border: 1px solid {f['rand']}; border-radius: 8px;
+        padding: 4px; outline: 0; selection-background-color: {f['markierung']}; selection-color: {f['text']}; }}
+    QTextBrowser, QTextEdit, QListWidget, QTreeWidget, QTableWidget {{
+        background: transparent; border: none; padding: 2px; outline: 0; }}
+    QDialog QTextBrowser, QDialog QListWidget, QDialog QTreeWidget, QDialog QTextEdit {{
+        background: {f['eingabe']}; border: 1px solid {f['rand']}; border-radius: 10px; }}
+    QListWidget::item, QTreeWidget::item {{ padding: 6px 4px; border-radius: 0; }}
+    QTreeWidget::item {{ border-bottom: 1px solid {_rgba(f['rand'], 0.55)}; }}
     QListWidget::item:selected, QTreeWidget::item:selected {{ background: {f['markierung']}; color: {f['text']}; }}
-    QListWidget::item:hover, QTreeWidget::item:hover {{ background: {f['feld']}; }}
-    QHeaderView::section {{ background: {f['feld']}; color: {f['gedimmt']}; border: none;
-        padding: 5px; font-weight: bold; }}
-    QPushButton {{ background: {f['feld']}; border: 1px solid {f['rand']}; border-radius: 6px;
-        padding: 6px 14px; }}
+    QListWidget::item:hover, QTreeWidget::item:hover {{ background: {_rgba(f['akzent'], 0.10)}; }}
+    QTreeWidget#karten::item, QTreeWidget#karten::item:selected, QTreeWidget#karten::item:hover,
+    QTreeWidget#serverbaum::item, QTreeWidget#serverbaum::item:selected, QTreeWidget#serverbaum::item:hover {{
+        background: transparent; border: none; padding: 0; }}
+    QHeaderView {{ background: transparent; }}
+    QHeaderView::section {{ background: transparent; color: {f['gedimmt']}; border: none;
+        border-bottom: 1px solid {f['rand']}; padding: 6px 4px; font-weight: bold;
+        font-size: {groesse - 2}px; text-transform: uppercase; letter-spacing: 1px; }}
+    QTabWidget::pane {{ border: none; background: transparent; top: -1px; }}
+    QDialog QTabWidget::pane {{ border: 1px solid {f['rand']}; border-radius: 12px; background: {f['flaeche']}; }}
+    QTabBar {{ background: transparent; }}
+    QTabBar::tab {{ background: transparent; color: {f['gedimmt']}; padding: 7px 16px; margin: 0 4px 8px 0;
+        border-radius: 15px; border: 1px solid {f['rand']}; font-weight: bold; }}
+    QTabBar::tab:hover {{ color: {f['text']}; border: 1px solid {f['akzent']}; }}
+    QTabBar::tab:selected {{ background: {akz}; color: #ffffff; border: 1px solid transparent; }}
+    QPushButton {{ background: {f['feld']}; border: 1px solid {f['rand']}; border-radius: 9px;
+        padding: 7px 16px; font-weight: 600; }}
     QPushButton:hover {{ border: 1px solid {f['akzent']}; }}
-    QPushButton#haupt {{ background: {f['akzent']}; color: {f['akzent_text']}; border: none; font-weight: bold; }}
-    QPushButton#sprechen {{ background: {f['sprechen']}; color: white; border: none; border-radius: 12px;
-        font-size: 16px; font-weight: bold; }}
-    QPushButton#sprechen[sendet="true"] {{ background: {f['senden']}; }}
-    QPushButton#speicher {{ background: transparent; border: 1px dashed {f['rand']}; border-radius: 8px;
+    QDialogButtonBox QPushButton {{ min-width: 90px; }}
+    QPushButton:pressed {{ background: {f['markierung']}; }}
+    QPushButton:disabled {{ background: {f['flaeche']}; color: {f['gedimmt']}; border: 1px dashed {f['rand']}; }}
+    QPushButton#haupt, QDialogButtonBox QPushButton:default {{ background: {akz}; color: #ffffff;
+        border: none; font-weight: bold; padding: 7px 20px; }}
+    QPushButton#haupt:hover {{ background: {akz_hover}; }}
+    QPushButton#haupt:disabled {{ background: {f['feld']}; color: {f['gedimmt']}; }}
+    QPushButton#sprechen {{ background: {gruen}; color: white; border: none; border-radius: 16px;
+        font-size: {groesse + 5}px; font-weight: 800; letter-spacing: 2px; }}
+    QPushButton#sprechen:hover {{ border: 2px solid {_rgba('#ffffff', 0.35)}; }}
+    QPushButton#sprechen[sendet="true"] {{ background: {rot}; }}
+    QPushButton#sprechen:disabled {{ background: {f['feld']}; color: {f['gedimmt']}; border: 1px solid {f['rand']}; }}
+    QPushButton#speicher {{ background: transparent; border: 1px dashed {f['rand']}; border-radius: 10px;
         padding: 4px 8px; font-weight: bold; color: {f['gedimmt']}; }}
     QPushButton#speicher:hover {{ border: 1px dashed {f['akzent']}; color: {f['text']}; }}
-    QPushButton#speicher[belegt="true"] {{ color: {f['text']}; border: 1px solid {_rgba(f['akzent'], 0.85)};
-        border-left: 4px solid {f['akzent']};
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-            stop:0 {_rgba(f['akzent'], 0.38)}, stop:1 {_rgba(f['akzent'], 0.16)}); }}
-    QPushButton#speicher[belegt="true"]:hover {{ border: 1px solid {f['akzent']}; border-left: 4px solid {f['akzent']};
-        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-            stop:0 {_rgba(f['akzent'], 0.55)}, stop:1 {_rgba(f['akzent'], 0.28)}); }}
-    QPushButton#speicher[aktiv="true"] {{ background: {f['akzent']}; color: {f['akzent_text']};
-        border: 2px solid {f['text']}; }}
-    QPushButton#speicher:pressed {{ background: {f['akzent']}; color: {f['akzent_text']}; }}
-    QPushButton#speicher:disabled {{ background: {f['flaeche']}; color: {f['gedimmt']}; border: 1px dashed {f['rand']}; }}
-    QPushButton#sprechen:disabled {{ background: {f['rand']}; color: {f['gedimmt']}; }}
-    QProgressBar {{ background: {f['feld']}; border: 1px solid {f['rand']}; border-radius: 6px;
-        text-align: center; color: {f['text']}; height: 18px; }}
-    QProgressBar::chunk {{ background: {f['akzent']}; border-radius: 5px; }}
-    QSplitter::handle {{ background: {f['hintergrund']}; width: 6px; }}
-    QCheckBox {{ background: transparent; }}
-    QScrollBar:vertical {{ background: {f['flaeche']}; width: 10px; margin: 0; }}
-    QScrollBar::handle:vertical {{ background: {f['rand']}; border-radius: 5px; min-height: 24px; }}
-    QScrollBar:horizontal {{ background: {f['flaeche']}; height: 10px; margin: 0; }}
-    QScrollBar::handle:horizontal {{ background: {f['rand']}; border-radius: 5px; min-width: 24px; }}
-    QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
+    QPushButton#speicher[belegt="true"] {{ color: {f['text']}; border: 1px solid {_rgba(f['akzent'], 0.55)};
+        background: {_mische(f['feld'], f['akzent'], 0.10)}; }}
+    QPushButton#speicher[belegt="true"]:hover {{ border: 1px solid {f['akzent']};
+        background: {_mische(f['feld'], f['akzent'], 0.22)}; }}
+    QPushButton#speicher[aktiv="true"] {{ background: {akz}; color: #ffffff; border: none; }}
+    QPushButton#speicher:pressed {{ background: {akz}; color: #ffffff; }}
+    QPushButton#speicher:disabled {{ background: transparent; color: {f['gedimmt']}; border: 1px dashed {f['rand']}; }}
+    QPushButton#klein {{ padding: 0; font-size: 16px; font-weight: bold; border-radius: 8px; }}
+    QProgressBar {{ background: {f['eingabe']}; border: 1px solid {f['rand']}; border-radius: 9px;
+        text-align: center; color: {f['text']}; min-height: 22px; font-weight: 600; }}
+    QProgressBar::chunk {{ background: {akz}; border-radius: 8px; }}
+    QSplitter::handle {{ background: transparent; }}
+    QSplitter::handle:horizontal {{ width: 10px; }}
+    QSplitter::handle:vertical {{ height: 10px; }}
+    QScrollBar:vertical {{ background: transparent; width: 9px; margin: 2px; }}
+    QScrollBar::handle:vertical {{ background: {f['rand']}; border-radius: 4px; min-height: 28px; }}
+    QScrollBar::handle:vertical:hover {{ background: {f['gedimmt']}; }}
+    QScrollBar:horizontal {{ background: transparent; height: 9px; margin: 2px; }}
+    QScrollBar::handle:horizontal {{ background: {f['rand']}; border-radius: 4px; min-width: 28px; }}
+    QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{
+        height: 0; width: 0; background: transparent; }}
     """
 
 
 def farbe(name, schluessel):
-    return FARBMODI.get(name, FARBMODI[STANDARD_MODUS])[schluessel]
+    return farben(name)[schluessel]
