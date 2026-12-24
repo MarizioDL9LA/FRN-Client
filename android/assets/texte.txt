@@ -9,7 +9,6 @@ Sprechtaste anlernen¦Learn talk key¦Asignar tecla PTT
 Nächster Raum anlernen¦Learn next room¦Asignar sala siguiente
 Voriger Raum anlernen¦Learn previous room¦Asignar sala anterior
 Update¦Update¦Actualización
-Android hat die Installation abgelehnt:¦Android refused the installation:¦Android rechazó la instalación:
 Hinweis¦Notice¦Aviso
 Abbrechen¦Cancel¦Cancelar
 Senden¦Send¦Enviar
@@ -361,3 +360,6 @@ App verlassen¦Leave app¦Salir de la app
 Trennt die Verbindung¦Disconnects¦Corta la conexión
 Im Hintergrund weiter¦Keep running in background¦Seguir en segundo plano
 Du hörst weiter mit¦You keep listening¦Sigues escuchando
+Die neue Version wurde nicht installiert.¦The new version was not installed.¦La nueva versión no se ha instalado.
+Du kannst die neue Version auch von der Download-Seite holen und dort antippen. Deine Einstellungen bleiben erhalten.¦You can also get the new version from the download page and tap it there. Your settings are kept.¦También puedes descargar la nueva versión de la página de descargas y tocarla allí. Tus ajustes se conservan.
+Download-Seite¦Download page¦Página de descargas

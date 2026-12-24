@@ -19,6 +19,8 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <provider android:name=".UpdateDatei" android:authorities="de.dl9la.frn.update" android:exported="false"
+            android:grantUriPermissions="true"/>
         <service android:name=".Dienst" android:exported="false"
             android:foregroundServiceType="microphone|mediaPlayback"/>
         <service android:name=".TastenDienst" android:exported="true" android:label="FRN-PTT"

@@ -55,7 +55,7 @@ Menü › **Language** (mit der Weltkugel, zweiter Eintrag): Deutsch, English, E
 
 ## Neue Versionen
 
-Bei jedem Start fragt die App bei GitHub nach, ob es eine neue Version gibt, und bietet sie zum Laden und Installieren an. Übertragen werden dabei weder Rufzeichen noch Passwort oder Einstellungen. Android fragt vor dem Installieren immer noch einmal nach. Die Einstellungen bleiben erhalten.
+Bei jedem Start fragt die App bei GitHub nach, ob es eine neue Version gibt, und bietet sie zum Laden und Installieren an. Übertragen werden dabei weder Rufzeichen noch Passwort oder Einstellungen. Android fragt vor dem Installieren immer noch einmal nach. Die Einstellungen bleiben erhalten. Klappt das Installieren nicht, bringt dich der Knopf **Download-Seite** zur Datei, dort herunterladen und antippen. Das gilt auch für Xiaomi, Redmi und POCO mit App-Version 0.1.26 oder älter: dort die neue Version einmal von Hand laden.
 
 ## Datenschutz
 

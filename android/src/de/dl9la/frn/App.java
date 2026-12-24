@@ -113,9 +113,30 @@ public class App extends Activity implements Kern.Beobachter {
             Intent f = i.getParcelableExtra(Intent.EXTRA_INTENT);
             if (f != null) starte(f);
         } else if (s != PackageInstaller.STATUS_SUCCESS && s != PackageInstaller.STATUS_FAILURE_ABORTED) {
-            hinweis(Texte.t("Update"), Texte.t("Android hat die Installation abgelehnt: ")
-                    + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+            abgelehnt = String.valueOf(i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+            installerOeffnen();                      // dann eben ueber den Installer des Geraets
         }
+    }
+
+    private boolean installerGleich, installerOffen;
+    private String abgelehnt = "";
+
+    /** Das geladene Update dem Installer des Geraets geben. Aus dem Hintergrund darf man nichts oeffnen, dann spaeter. */
+    void installerOeffnen() {
+        installerGleich = !sichtbar;
+        if (installerGleich) return;
+        try {
+            startActivity(UpdateDatei.installer(this));
+            installerOffen = true;
+        } catch (RuntimeException e) {               // kein Installer da
+            nichtInstalliert();
+        }
+    }
+
+    /** Wer hier noch ankommt, laeuft weiter mit der alten Version: abgebrochen oder abgelehnt. */
+    private void nichtInstalliert() {
+        menues.downloadSeite(Texte.t("Die neue Version wurde nicht installiert.") + (abgelehnt.isEmpty() ? "" : "\n\n" + abgelehnt));
+        abgelehnt = "";
     }
 
     @Override protected void onResume() {
@@ -128,6 +149,12 @@ public class App extends Activity implements Kern.Beobachter {
         kern.haupt.removeCallbacks(ruhe);
         ruhe.run();
         TastenDienst.symbolWeg(kern);
+        if (installerGleich) {
+            installerOeffnen();
+        } else if (installerOffen) {
+            installerOffen = false;
+            nichtInstalliert();
+        }
         flaeche.invalidate();
     }
 

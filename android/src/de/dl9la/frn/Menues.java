@@ -1063,13 +1063,22 @@ final class Menues {
         }));
     }
 
+    void downloadSeite(String warum) {
+        a.oeffne(new SchirmFrage(Texte.t("Update"), warum + "\n\n" + Texte.t("Du kannst die neue Version auch von der Download-Seite "
+                + "holen und dort antippen. Deine Einstellungen bleiben erhalten."), Texte.t("Download-Seite"), new Runnable() {
+            public void run() {
+                a.starte(new Intent(Intent.ACTION_VIEW, Uri.parse(Update.SEITE)));
+            }
+        }));
+    }
+
     private void laden(final Update u) {
         a.zurHauptseite();                           // dort steht der Fortschritt
         k.meldeKurz(Texte.t("Lade Version ") + u.version + " …");
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    u.installiere(a.getApplicationContext(), new Update.Fortschritt() {
+                    u.laden(k.ctx, new Update.Fortschritt() {
                         int zuletzt = -10;
 
                         public void prozent(final int p) {
@@ -1082,10 +1091,23 @@ final class Menues {
                             });
                         }
                     });
+                    if (Update.selbstMoeglich()) {
+                        try {
+                            Update.einreichen(k.ctx);
+                            return;
+                        } catch (java.io.IOException | RuntimeException x) {
+                            // dann ueber den Installer des Geraets
+                        }
+                    }
+                    k.haupt.post(new Runnable() {
+                        public void run() {
+                            a.installerOeffnen();
+                        }
+                    });
                 } catch (final Exception x) {
                     k.haupt.post(new Runnable() {
                         public void run() {
-                            k.hinweis(Texte.t("Update"), Texte.t("Hat nicht geklappt: ") + x.getMessage());
+                            downloadSeite(Texte.t("Hat nicht geklappt: ") + x.getMessage());
                         }
                     });
                 }

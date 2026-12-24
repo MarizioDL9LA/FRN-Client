@@ -11,11 +11,14 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -25,6 +28,7 @@ import java.util.regex.Pattern;
  */
 final class Update {
     static String quelle = "https://api.github.com/repos/MarizioDL9LA/FRN-Client/releases?per_page=30";
+    static final String SEITE = "https://github.com/MarizioDL9LA/FRN-Client/releases/latest";
     static final Pattern DATEI = Pattern.compile("FRN-Client-(\\d+\\.\\d+\\.\\d+)-Android\\.apk");
 
     String version, adresse;
@@ -98,31 +102,48 @@ final class Update {
         if (gesamt > 0 && n != gesamt) throw new IOException(Texte.t("Download unvollständig"));
     }
 
-    /** Laden und dem Android-Installer uebergeben; der fragt dann noch einmal nach. */
-    void installiere(Context c, Fortschritt f) throws IOException {
+    void laden(Context c, Fortschritt f) throws IOException {
+        HttpURLConnection v = oeffne(adresse);
+        try {
+            OutputStream aus = new FileOutputStream(UpdateDatei.datei(c));
+            try {
+                kopiere(v.getInputStream(), aus, v.getContentLength(), f);
+            } finally {
+                aus.close();
+            }
+        } finally {
+            v.disconnect();
+        }
+    }
+
+    /** Xiaomi (MIUI) lehnt Installationen ab, die eine App selbst einreicht; dort geht nur der Installer des Geraets. */
+    static boolean selbstMoeglich() {
+        return !(Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(Locale.ROOT).matches(".*(xiaomi|redmi|poco).*");
+    }
+
+    /** Das geladene Paket Android uebergeben; Android fragt dann noch einmal nach. Antwort kommt in App.onNewIntent. */
+    static void einreichen(Context c) throws IOException {
         PackageInstaller pi = c.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams p =
                 new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         p.setAppPackageName(c.getPackageName());
-        int id = pi.createSession(p);
-        PackageInstaller.Session s = pi.openSession(id);
-        HttpURLConnection v = null;
+        PackageInstaller.Session s = pi.openSession(pi.createSession(p));
         boolean fertig = false;
         try {
-            v = oeffne(adresse);
-            OutputStream aus = s.openWrite("app", 0, v.getContentLength());
+            InputStream ein = new FileInputStream(UpdateDatei.datei(c));
+            OutputStream aus = s.openWrite("app", 0, UpdateDatei.datei(c).length());
             try {
-                kopiere(v.getInputStream(), aus, v.getContentLength(), f);
+                kopiere(ein, aus, 0, null);
                 s.fsync(aus);
             } finally {
                 aus.close();
+                ein.close();
             }
             Intent i = new Intent(c, App.class).setAction("installiert");
             s.commit(PendingIntent.getActivity(c, 7, i, PendingIntent.FLAG_UPDATE_CURRENT
                     | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0)).getIntentSender());
             fertig = true;
         } finally {
-            if (v != null) v.disconnect();
             if (!fertig) s.abandon();
             s.close();
         }
