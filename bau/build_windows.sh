@@ -8,3 +8,6 @@
 #  3) libgsm (Ubuntu-Quelle libgsm_1.0.22.orig.tar.gz) mit x86_64-w64-mingw32-gcc -shared -DWAV49 -DSASR -> stage/app/libgsm.dll
 #  4) *.py + frn.ico + ansagen/ -> stage/app, FRN-Client.pyw + frn.ico + LICENSE + LIZENZEN/ -> stage
 #  5) makensis -DVERSION=$V -DQUELLE=stage -DAUSGABE=FRN-Client-$V-Windows-Setup.exe bau/installer.nsi
+
+# Nur libportaudio64bit.dll behalten: die übrigen PortAudio-Dateien von sounddevice (32 Bit, ARM, *-asio.dll, .dylib)
+# im Ordner _sounddevice_data/portaudio-binaries löschen (ASIO wird nicht genutzt).

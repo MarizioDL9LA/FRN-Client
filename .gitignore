@@ -19,3 +19,4 @@ libgsm.so*
 *.tar.gz
 *.tar.xz
 *.deb
+bau-venv/

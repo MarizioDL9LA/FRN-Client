@@ -31,10 +31,13 @@ steht in `LIZENZEN/Qt-Fremdteile/Qt-Fremdteile.md`, die Lizenztexte in `LIZENZEN
   deren Lizenzen stehen in `LIZENZEN/Python.txt` (gleich der `LICENSE.txt` von Python).
 - `vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140*.dll`, `concrt140.dll`: Microsoft-Visual-C++-Laufzeit, von Microsoft
   zur Weitergabe mit Programmen freigegeben; sie kommt unverändert aus der offiziellen Python- bzw. PySide6-Ausgabe.
+- PortAudio als `libportaudio64bit.dll` aus python-sounddevice (ohne ASIO).
 - Der Installer wird mit NSIS gebaut (zlib-Lizenz); dessen Installer-Rahmen steckt im Setup-Programm.
 
 ## Nur im Mac-Paket
 
+- Python aus dem offiziellen macOS-Installationspaket von python.org; es bringt u. a. OpenSSL, libffi, xz, bzip2, zlib und
+  expat mit, deren Lizenzen in `LIZENZEN/Python.txt` stehen.
 - Programmstart über den PyInstaller-Bootloader (GPL v2 mit Ausnahme, die die Weitergabe mit beliebigen Programmen erlaubt).
 
 ## Nur im Linux-Paket

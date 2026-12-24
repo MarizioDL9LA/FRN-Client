@@ -3,9 +3,14 @@
 # Aufruf im Projektordner:  bash bau/build_mac.sh
 set -e
 cd "$(dirname "$0")/.."
+# Python von python.org (offizielles Installationspaket, PSF-Lizenz), NICHT das Python der Apple-Entwicklerwerkzeuge
+PYORG=$(ls -d /Library/Frameworks/Python.framework/Versions/3.1[0-9]/bin/python3 2>/dev/null | sort -V | tail -1)
+test -n "$PYORG" || { echo "Python von python.org fehlt (https://www.python.org/downloads/macos/)"; exit 1; }
+test -x bau-venv/bin/python || "$PYORG" -m venv bau-venv
+bau-venv/bin/python -m pip install -q --upgrade pip pyinstaller pyside6-essentials sounddevice cffi
+python3() { "$(pwd)/bau-venv/bin/python" "$@"; }
 VERSION=$(python3 -c "import re;print(re.search(r'VERSION = \"(.+?)\"', open('frn_client.py',encoding='utf-8').read()).group(1))")
 echo "Version $VERSION"
-python3 -m pip install --user --upgrade pyinstaller >/dev/null
 test -f frn256.png || python3 bau/symbol_erzeugen.py .
 test -f frn.icns || sips -s format icns frn256.png --out frn.icns >/dev/null
 bash bau/ansagen_erzeugen.sh
@@ -22,6 +27,8 @@ python3 -m PyInstaller --noconfirm --clean --windowed \
   --hidden-import _sounddevice_data \
   --exclude-module tkinter --exclude-module sqlite3 --exclude-module numpy --exclude-module PySide6.QtNetwork \
   frn_client.py
+# Windows-Bibliotheken von sounddevice (u. a. mit ASIO) werden auf dem Mac nicht gebraucht
+find dist/FRN-Client.app -name "*.dll" -delete
 # Version in Info.plist eintragen
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" dist/FRN-Client.app/Contents/Info.plist || true
 /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'Der FRN-Client braucht das Mikrofon zum Sprechen.'" dist/FRN-Client.app/Contents/Info.plist || true
