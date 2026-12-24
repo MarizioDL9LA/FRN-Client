@@ -8,6 +8,7 @@ Die fertigen Installationspakete enthalten zusätzlich diese freien Bausteine. I
 | Baustein | Wofür | Lizenz | Text |
 |---|---|---|---|
 | Python 3 (Laufzeit und Standardbibliothek) | Programmiersprache | PSF License | `LIZENZEN/Python.txt` |
+| In Python enthaltene Bausteine (u. a. expat, libmpdec/mpdecimal, mimalloc, OpenSSL, libffi, zlib, SipHash, strtod/dtoa, Mersenne Twister, Unicode-Daten) | Teil der Python-Laufzeit | jeweils freie Lizenz (MIT, BSD, Apache 2.0 u. a.) | `LIZENZEN/Python-Bestandteile-3.12.txt` (Windows, Linux), `LIZENZEN/Python-Bestandteile-3.13.txt` (Mac) |
 | Qt for Python (PySide6, shiboken6) mit Qt | Fenster und Bedienelemente | LGPL v3 | `LIZENZEN/Qt-PySide6-LGPL-3.txt`, `LIZENZEN/GPL-3.txt` |
 | python-sounddevice | Tonein- und -ausgabe | MIT | `LIZENZEN/sounddevice.txt` |
 | PortAudio | Tonein- und -ausgabe (Bibliothek) | MIT-artig | `LIZENZEN/PortAudio.txt` |
@@ -27,8 +28,8 @@ steht in `LIZENZEN/Qt-Fremdteile/Qt-Fremdteile.md`, die Lizenztexte in `LIZENZEN
 
 ## Nur im Windows-Paket
 
-- Python für Windows (offizielle Ausgabe von python.org) bringt OpenSSL, libffi, bzip2, xz, zlib, expat und mpdecimal mit;
-  deren Lizenzen stehen in `LIZENZEN/Python.txt` (gleich der `LICENSE.txt` von Python).
+- Python 3.12 für Windows (offizielle Ausgabe von python.org) bringt OpenSSL, libffi, bzip2, xz, zlib, expat, mpdecimal
+  und mimalloc mit; die Lizenzen stehen in `LIZENZEN/Python.txt` und `LIZENZEN/Python-Bestandteile-3.12.txt`.
 - `vcruntime140*.dll`, `msvcp140*.dll`, `concrt140.dll`, `vcamp140.dll`, `vccorlib140.dll`, `vcomp140.dll`: Microsoft-Visual-C++-Laufzeit, von Microsoft
   zur Weitergabe mit Programmen freigegeben; sie kommt unverändert aus der offiziellen Python- bzw. PySide6-Ausgabe.
 - PortAudio als `libportaudio64bit.dll` aus python-sounddevice (ohne ASIO).
@@ -36,19 +37,21 @@ steht in `LIZENZEN/Qt-Fremdteile/Qt-Fremdteile.md`, die Lizenztexte in `LIZENZEN
 
 ## Nur im Mac-Paket
 
-- Python aus dem offiziellen macOS-Installationspaket von python.org; es bringt u. a. OpenSSL, libffi, xz, bzip2, zlib und
-  expat mit, deren Lizenzen in `LIZENZEN/Python.txt` stehen.
-- Programmstart über den PyInstaller-Bootloader (GPL v2 mit Ausnahme, die die Weitergabe mit beliebigen Programmen erlaubt).
+- Python 3.13 aus dem offiziellen macOS-Installationspaket von python.org; es bringt u. a. OpenSSL, xz, expat, mpdecimal
+  und mimalloc mit; die Lizenzen stehen in `LIZENZEN/Python.txt` und `LIZENZEN/Python-Bestandteile-3.13.txt`.
+  libffi, zlib und bzip2 kommen auf dem Mac aus macOS selbst und sind nicht im Paket.
+- Programmstart über den PyInstaller-Bootloader (GPL v2 mit Ausnahme, die die Weitergabe mit beliebigen Programmen
+  erlaubt), Lizenztext in `LIZENZEN/PyInstaller.txt`.
 
 ## Nur im Linux-Paket
 
 Die Python-Laufzeit von conda-forge (u. a. OpenSSL, libffi, zlib, xz, bzip2, zstd, ncurses, readline, libnsl, libxcrypt,
-libuuid, expat, ca-certificates, packaging, libstdc++/libgcc mit GCC-Laufzeitausnahme, PortAudio) und einige
+libuuid, expat, mpdecimal, ca-certificates, packaging, libstdc++/libgcc mit GCC-Laufzeitausnahme, PortAudio) und einige
 X11-Hilfsbibliotheken aus Ubuntu 22.04 (xcb-util-cursor/-image/-renderutil/-wm/-keysyms, libxcb-xkb, libxkbcommon-x11,
 alle MIT-artig). Deren Lizenztexte liegen im Paket im Ordner `LIZENZEN-Linux/`. ALSA wird nicht mitgeliefert, sondern
 vom System genommen.
 
 ## Nicht im Programm enthalten
 
-Nur zum Bauen benutzt: PyInstaller (Mac), NSIS (Windows-Installer), Piper TTS (Ansagen erzeugen).
+Nur zum Bauen benutzt: PyInstaller (Mac, außer dem Bootloader, s. o.), NSIS (Windows-Installer), Piper TTS (Ansagen erzeugen).
 Signaltöne und Programmsymbol erzeugt der Client bzw. `bau/symbol_erzeugen.py` selbst.
