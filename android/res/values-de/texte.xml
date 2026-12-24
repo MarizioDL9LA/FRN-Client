@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dienst_text">Damit die Sprechtaste auch funktioniert, wenn eine andere App vorne ist. Der FRN-Client liest dabei keine Bildschirminhalte.</string>
+</resources>

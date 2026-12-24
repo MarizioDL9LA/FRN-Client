@@ -3,7 +3,7 @@
 Der FRN-Client selbst steht unter der **GNU General Public License v3 oder neuer** (siehe `LICENSE`).
 Die fertigen Installationspakete enthalten zusätzlich diese freien Bausteine. Ihre Lizenztexte liegen im Ordner `LIZENZEN/`.
 
-## In allen Paketen
+## In allen Paketen für Windows, macOS und Linux
 
 | Baustein | Wofür | Lizenz | Text |
 |---|---|---|---|
@@ -51,7 +51,18 @@ X11-Hilfsbibliotheken aus Ubuntu 22.04 (xcb-util-cursor/-image/-renderutil/-wm/-
 alle MIT-artig). Deren Lizenztexte liegen im Paket im Ordner `LIZENZEN-Linux/`. ALSA wird nicht mitgeliefert, sondern
 vom System genommen.
 
+## Android-App
+
+Die App enthält keine fremden Programmbibliotheken. Von anderen Autoren stammen nur:
+
+- der GSM-06.10-Sprachcodec, nach Java übertragen aus libgsm (freie Lizenz der TU Berlin, `LIZENZEN/libgsm.txt`)
+- die drei Stundenansagen, dieselben Dateien wie im PC-Client (Lizenzen siehe Tabelle oben)
+
+Die Texte dazu stehen in `android/assets/LIZENZEN.txt` und sind in der App unter „Über diese App“ zu lesen. Schriften und
+Bedienfunktionen kommen vom Android des Geräts und liegen der App nicht bei. Symbole und Töne erzeugt die App selbst.
+
 ## Nicht im Programm enthalten
 
-Nur zum Bauen benutzt: PyInstaller (Mac, außer dem Bootloader, s. o.), NSIS (Windows-Installer), Piper TTS (Ansagen erzeugen).
+Nur zum Bauen benutzt: PyInstaller (Mac, außer dem Bootloader, s. o.), NSIS (Windows-Installer), Piper TTS (Ansagen erzeugen),
+aapt, dalvik-exchange, zipalign und apksigner (Android-Paket).
 Signaltöne und Programmsymbol erzeugt der Client bzw. `bau/symbol_erzeugen.py` selbst.

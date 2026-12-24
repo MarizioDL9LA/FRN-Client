@@ -1,0 +1,70 @@
+FRN-Client für Android
+Copyright (C) 2026 Marizio, DL9LA
+
+Dieses Programm ist freie Software. Du darfst es weitergeben und verändern unter den Bedingungen der GNU General Public License, Version 3 oder (nach deiner Wahl) jeder späteren Version. Es wird ohne jede Gewährleistung verbreitet. Den vollen Text findest du eine Seite zurück unter „GPL Version 3 lesen“. Den Quelltext gibt es unter https://github.com/MarizioDL9LA/FRN-Client im Ordner „android“.
+
+Die App enthält keine fremden Programmbibliotheken. Von anderen stammen nur diese Teile:
+
+
+1. SPRACH-CODEC GSM 06.10
+
+In Java übertragen aus „libgsm“. Die Bedingungen im Original:
+
+Copyright 1992, 1993, 1994 by Jutta Degener and Carsten Bormann,
+Technische Universitaet Berlin
+
+Any use of this software is permitted provided that this notice is not
+removed and that neither the authors nor the Technische Universitaet Berlin
+are deemed to have made any representations as to the suitability of this
+software for any purpose nor are held responsible for any defects of
+this software.  THERE IS ABSOLUTELY NO WARRANTY FOR THIS SOFTWARE.
+
+As a matter of courtesy, the authors request to be informed about uses
+this software has found, about bugs in this software, and about any
+improvements that may be of general interest.
+
+Berlin, 28.11.1994
+Jutta Degener
+Carsten Bormann
+
+                                 oOo
+
+Since the original terms of 15 years ago maybe do not make our
+intentions completely clear given today's refined usage of the legal
+terms, we append this additional permission:
+
+      Permission to use, copy, modify, and distribute this software
+      for any purpose with or without fee is hereby granted,
+      provided that this notice is not removed and that neither
+      the authors nor the Technische Universitaet Berlin are
+      deemed to have made any representations as to the suitability
+      of this software for any purpose nor are held responsible
+      for any defects of this software.  THERE IS ABSOLUTELY NO
+      WARRANTY FOR THIS SOFTWARE.
+
+Berkeley/Bremen, 05.04.2009
+Jutta Degener
+Carsten Bormann
+
+
+2. STUNDENANSAGE DEUTSCH
+
+Stimme: Piper-Stimme „de_DE-thorsten-medium“ (Thorsten-Voice, Thorsten Müller).
+Aufnahmen: CC0 1.0 (gemeinfrei), https://github.com/thorstenMueller/Thorsten-Voice
+Sprachmodell: weitertrainiert aus „nl_BE-rdh-medium“ (Datensatz CC0 1.0, https://github.com/r-dh/dutch-vl-tts), das von Grund auf trainiert wurde.
+Die fertigen Ansagen werden ebenfalls unter CC0 1.0 weitergegeben: https://creativecommons.org/publicdomain/zero/1.0/
+
+
+3. STUNDENANSAGE ENGLISCH
+
+Voice: Piper voice "en-us-libritts-high" (speaker 0), trained from scratch on the LibriTTS corpus (Heiga Zen et al., Google; http://www.openslr.org/60/), licensed under Creative Commons Attribution 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+Speech generated with Piper TTS, level adjusted and converted to 16 kHz mono. These recordings are likewise provided under CC BY 4.0.
+
+
+4. STUNDENANSAGE SPANISCH
+
+Voice: Piper voice "es-carlfm-x-low", trained from scratch on the carlfm speech dataset (https://github.com/carlfm01/my-speech-datasets), public domain.
+Speech generated with Piper TTS, level adjusted and converted to 16 kHz mono. These recordings are released into the public domain (CC0 1.0).
+
+
+Signaltöne, Symbole und das Programmsymbol erzeugt bzw. zeichnet die App selbst. Schriften und Bedienfunktionen kommen vom Android des Geräts und liegen der App nicht bei.

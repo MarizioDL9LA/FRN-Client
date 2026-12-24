@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dienst_text">Para que la tecla PTT funcione cuando otra app está delante. FRN-Client no lee el contenido de la pantalla.</string>
+</resources>

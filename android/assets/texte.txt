@@ -1,0 +1,364 @@
+Mikrofon¦Microphone¦Micrófono
+Ohne Mikrofon kannst du nur zuhören. Erlauben kannst du es später in den Android-Einstellungen unter Apps › FRN-Client › Berechtigungen.¦Without the microphone you can only listen. You can allow it later in the Android settings under Apps › FRN-Client › Permissions.¦Sin micrófono solo puedes escuchar. Puedes permitirlo después en los ajustes de Android en Aplicaciones › FRN-Client › Permisos.
+Willkommen!¦Welcome!¦¡Bienvenido!
+Trage zuerst deine FRN-Zugangsdaten ein.\n\nNoch kein Passwort? Dann alles andere ausfüllen und unten „Passwort anfordern“ wählen. Es kommt per E-Mail.¦First enter your FRN login data.\n\nNo password yet? Fill in everything else and choose “Request password” below. It will arrive by e-mail.¦Introduce primero tus datos de acceso FRN.\n\n¿Aún sin contraseña? Rellena todo lo demás y elige abajo «Solicitar contraseña». Llegará por correo.
+Sprechtaste¦Talk key¦Tecla PTT
+Zum Schluss muss die App deine Sprechtaste (PTT) kennenlernen. Das dauert nur einen Moment.¦Finally the app needs to learn your talk key (PTT). This only takes a moment.¦Por último, la app debe aprender tu tecla para hablar (PTT). Solo tarda un momento.
+Anlernen¦Learn¦Asignar
+Sprechtaste anlernen¦Learn talk key¦Asignar tecla PTT
+Nächster Raum anlernen¦Learn next room¦Asignar sala siguiente
+Voriger Raum anlernen¦Learn previous room¦Asignar sala anterior
+Update¦Update¦Actualización
+Android hat die Installation abgelehnt:¦Android refused the installation:¦Android rechazó la instalación:
+Hinweis¦Notice¦Aviso
+Abbrechen¦Cancel¦Cancelar
+Senden¦Send¦Enviar
+Fertig¦Done¦Listo
+Geht hier nicht¦Not available here¦No disponible aquí
+Diese Android-Seite gibt es auf dem Gerät nicht. Bitte in den Android-Einstellungen von Hand suchen.¦This Android page does not exist on this device. Please look for it in the Android settings.¦Esta página de Android no existe en el dispositivo. Búscala a mano en los ajustes de Android.
+Datei fehlt:¦File missing:¦Falta el archivo:
+an¦to¦a
+privat ·¦private ·¦privado ·
+Noch keine Nachrichten¦No messages yet¦Aún no hay mensajes
+Nachricht schreiben …¦Write a message …¦Escribir un mensaje …
+Zum Schreiben erst verbinden¦Connect first to write¦Conecta primero para escribir
+Verbindung¦Connection¦Conexión
+Auf Empfang. Antippen öffnet die App.¦Listening. Tap to open the app.¦A la escucha. Toca para abrir la app.
+Türkisblau¦Turquoise blue¦Azul turquesa
+Mitternachtsblau¦Midnight blue¦Azul medianoche
+Petrol¦Teal¦Petróleo
+Aubergine¦Aubergine¦Berenjena
+Waldgrün¦Forest green¦Verde bosque
+Kupfer¦Copper¦Cobre
+Schiefer (mittel)¦Slate (medium)¦Pizarra (medio)
+Taubenblau (hell)¦Dove blue (light)¦Azul paloma (claro)
+Sand (hell)¦Sand (light)¦Arena (claro)
+Mint (hell)¦Mint (light)¦Menta (claro)
+Hell¦Light¦Claro
+Passwort oder E-Mail falsch.¦Wrong password or e-mail.¦Contraseña o correo incorrectos.
+Dieses Konto ist auf dem Server gesperrt.¦This account is blocked on the server.¦Esta cuenta está bloqueada en el servidor.
+Der Server hat die Anmeldung abgelehnt.¦The server refused the login.¦El servidor rechazó el acceso.
+Der Server hat die Verbindung beendet.¦The server closed the connection.¦El servidor cerró la conexión.
+Unerwartete Antwort vom Server.¦Unexpected reply from the server.¦Respuesta inesperada del servidor.
+Verbindung beendet.¦Connection closed.¦Conexión terminada.
+Der Server antwortet nicht mehr.¦The server no longer responds.¦El servidor ya no responde.
+Unbekannte Antwort vom Server (¦Unknown reply from the server (¦Respuesta desconocida del servidor (
+Nicht verbunden¦Not connected¦Sin conexión
+Melde ab, bitte kurz warten …¦Logging out, please wait …¦Cerrando sesión, espera …
+Verbinde …¦Connecting …¦Conectando …
+Getrennt von¦Disconnected from¦Desconectado de
+Server nicht gefunden (Internet da?)¦Server not found (internet on?)¦Servidor no encontrado (¿hay internet?)
+Server antwortet nicht¦Server does not respond¦El servidor no responde
+Verbindung gleich wieder beendet¦Connection closed immediately¦Conexión cerrada enseguida
+Verbunden¦Connected¦Conectado
+Verbunden mit¦Connected to¦Conectado a
+Verbunden, Raum¦Connected, room¦Conectado, sala
+Keine Verbindung¦No connection¦Sin conexión
+Keine Verbindung:¦No connection:¦Sin conexión:
+Anmeldung nicht möglich¦Login failed¦Acceso no posible
+– neuer Versuch in¦– retry in¦– nuevo intento en
+Verbinde neu …¦Reconnecting …¦Reconectando …
+Dauerbetrieb nicht gestartet:¦Background service not started:¦Servicio en segundo plano no iniciado:
+Kommt:¦Joined:¦Entra:
+Geht:¦Left:¦Sale:
+Teilnehmer¦Users¦Usuarios
+Info vom Raum:¦Room info:¦Info de la sala:
+Info vom Raum¦Room info¦Info de la sala
+Verbindung verloren:¦Connection lost:¦Conexión perdida:
+Verbindung getrennt:¦Disconnected:¦Desconectado:
+Verbindung verloren¦Connection lost¦Conexión perdida
+Nicht verbunden, Nachricht nicht gesendet.¦Not connected, message not sent.¦Sin conexión, mensaje no enviado.
+Zum Sprechen erst verbinden¦Connect first to talk¦Conecta primero para hablar
+Senden geht nur im Status QRV¦Talking needs status QRV¦Solo se transmite en estado QRV
+Mikrofon ist nicht erlaubt¦Microphone not allowed¦Micrófono no permitido
+Stundenansage nicht abspielbar¦Cannot play the hourly announcement¦No se puede reproducir el anuncio de la hora
+Datei nicht abspielbar:¦Cannot play file:¦No se puede reproducir:
+Mikrofon war beim Senden zu laut. Verstärkung etwas zurücknehmen.¦The microphone was too loud while talking. Reduce the gain a little.¦El micrófono estaba demasiado alto al transmitir. Baja un poco la ganancia.
+Lücken im Empfang (Internet):¦Gaps in reception (internet):¦Cortes en la recepción (internet):
+zum Admin gemacht¦made admin¦nombrado admin
+gesperrt¦blocked¦bloqueado
+stummgeschaltet¦muted¦silenciado
+Adminrechte entzogen¦admin rights removed¦derechos de admin retirados
+entsperrt¦unblocked¦desbloqueado
+Stummschaltung aufgehoben¦unmuted¦silencio quitado
+ein¦on¦sí
+aus¦off¦no
+Info-Nachricht gesetzt:¦Info message set:¦Mensaje informativo guardado:
+(leer)¦(empty)¦(vacío)
+Menü¦Menu¦Menú
+Verbinden¦Connect¦Conectar
+Trennen¦Disconnect¦Desconectar
+Verbinden abbrechen¦Cancel connecting¦Cancelar conexión
+Chat¦Chat¦Chat
+neu¦new¦nuevos
+Raum wechseln¦Change room¦Cambiar de sala
+Serverliste¦Server list¦Lista de servidores
+Speicherplätze¦Memory slots¦Memorias
+Status¦Status¦Estado
+Konto¦Account¦Cuenta
+Verwaltung¦Administration¦Administración
+Einstellungen¦Settings¦Ajustes
+Ereignisse¦Event log¦Registro
+Nach neuer Version suchen¦Check for new version¦Buscar nueva versión
+Über diese App¦About this app¦Acerca de la app
+Beenden¦Quit¦Salir
+Zugangsdaten fehlen¦Login data missing¦Faltan datos de acceso
+Zum Verbinden brauche ich Rufzeichen, E-Mail und Passwort. Noch kein Passwort? Dann alles andere ausfüllen und „Passwort anfordern“ wählen.¦Connecting needs callsign, e-mail and password. No password yet? Fill in everything else and choose “Request password”.¦Para conectar hacen falta indicativo, correo y contraseña. ¿Aún sin contraseña? Rellena todo lo demás y elige «Solicitar contraseña».
+Beim Senden gesperrt¦Locked while talking¦Bloqueado al transmitir
+Bitte kurz warten, der Wechsel läuft¦Please wait, switching¦Espera, cambiando
+hören und sprechen¦listen and talk¦escuchar y hablar
+nur hören, Sprechtaste gesperrt¦listen only, talk key locked¦solo escuchar, PTT bloqueado
+weder hören noch sprechen¦neither listen nor talk¦ni escuchar ni hablar
+Die Räume dieses Servers erscheinen hier nach dem ersten Verbinden.¦The rooms of this server appear here after the first connection.¦Las salas de este servidor aparecen aquí tras la primera conexión.
+Andere¦Others¦Otros
+Zuletzt benutzt¦Recently used¦Usados hace poco
+Liste leeren¦Clear list¦Vaciar lista
+Von Hand eingeben¦Enter by hand¦Introducir a mano
+Server (Adresse oder Adresse:Port)¦Server (address or address:port)¦Servidor (dirección o dirección:puerto)
+Server¦Server¦Servidores
+Diese Adresse ist nicht gültig. Beispiel: frn.example.org:10024¦This address is not valid. Example: frn.example.org:10024¦Esta dirección no es válida. Ejemplo: frn.example.org:10024
+Raum¦Room¦Sala
+Räume¦Rooms¦Salas
+Lade Serverliste …¦Loading server list …¦Cargando lista de servidores …
+Serverliste nicht abrufbar. Ist das Internet da?\n(¦Cannot load the server list. Is the internet on?\n(¦No se puede cargar la lista. ¿Hay internet?\n(
+Suchen¦Search¦Buscar
+Server, Raum oder Rufzeichen suchen¦Search server, room or callsign¦Buscar servidor, sala o indicativo
+in¦in¦en
+da¦online¦en línea
+· Port¦· port¦· puerto
+Belegte Plätze wählt man auch direkt mit ◀ ▶ oder dem Drehknopf.¦Used slots can also be chosen directly with ◀ ▶ or the knob.¦Las memorias ocupadas también se eligen con ◀ ▶ o con el mando giratorio.
+Speicherplatz¦Memory slot¦Memoria
+leer¦empty¦vacía
+Hier speichern:¦Save here:¦Guardar aquí:
+Server und Raum eintippen¦Type server and room¦Escribir servidor y sala
+Beschriftung¦Label¦Etiqueta
+Leeren¦Clear¦Vaciar
+Niemand da oder nicht verbunden.¦Nobody here or not connected.¦No hay nadie o sin conexión.
+Nicht mehr im Raum.¦No longer in the room.¦Ya no está en la sala.
+Private Nachricht¦Private message¦Mensaje privado
+Stummschaltung aufheben¦Unmute¦Quitar silencio
+Stummschalten¦Mute¦Silenciar
+Sperren (blockieren)¦Block¦Bloquear
+Adminrechte entziehen¦Remove admin rights¦Quitar derechos de admin
+Adminrechte geben¦Give admin rights¦Dar derechos de admin
+QRL (hört nur zu)¦QRL (listening only)¦QRL (solo escucha)
+, stummgeschaltet¦, muted¦, silenciado
+, darf nur hören¦, may only listen¦, solo puede escuchar
+Art / Frequenz¦Type / frequency¦Tipo / frecuencia
+Ort¦Location¦Lugar
+Beschreibung¦Description¦Descripción
+Wirklich?¦Are you sure?¦¿Seguro?
+Ja¦Yes¦Sí
+Grund (darf leer sein)¦Reason (may be empty)¦Motivo (puede quedar vacío)
+Nachricht an alle¦Message to all¦Mensaje a todos
+Privat an¦Private to¦Privado a
+Info-Nachricht¦Info message¦Mensaje informativo
+Begrüßung im Raum¦Greeting in the room¦Saludo en la sala
+Zugriffsliste¦Access list¦Lista de acceso
+Nur Aufgeführte dürfen in den Raum¦Only listed users may enter¦Solo entran los de la lista
+Nur Erlaubte dürfen sprechen¦Only permitted users may talk¦Solo hablan los autorizados
+Hinzufügen¦Add¦Añadir
+E-Mail des Teilnehmers¦E-mail of the user¦Correo del usuario
+zur Zugriffsliste hinzugefügt¦added to the access list¦añadido a la lista de acceso
+Das ist keine E-Mail-Adresse.¦This is not an e-mail address.¦Esto no es una dirección de correo.
+Aufgeführt (¦Listed (¦En la lista (
+spricht¦may talk¦puede hablar
+hört nur¦listens only¦solo escucha
+Nicht mehr in der Liste.¦No longer in the list.¦Ya no está en la lista.
+Darf sprechen¦May talk¦Puede hablar
+darf nicht mehr sprechen¦may no longer talk¦ya no puede hablar
+darf jetzt sprechen¦may talk now¦ahora puede hablar
+Aus der Liste entfernen¦Remove from the list¦Quitar de la lista
+aus der Zugriffsliste entfernt¦removed from the access list¦quitado de la lista de acceso
+Stummliste¦Mute list¦Lista de silenciados
+Sperrliste¦Block list¦Lista de bloqueados
+Sperre aufheben¦Unblock¦Desbloquear
+Adminliste¦Admin list¦Lista de admins
+Stummschalten und Sperren: in der Teilnehmerliste jemanden auswählen.¦To mute or block, choose someone in the user list.¦Para silenciar o bloquear, elige a alguien en la lista de usuarios.
+Zugangsdaten¦Login data¦Datos de acceso
+ausfüllen¦fill in¦rellenar
+Konten¦Accounts¦Cuentas
+Sprechtaste und Tasten¦Talk key and keys¦PTT y teclas
+Ton und Mikrofon¦Sound and microphone¦Sonido y micrófono
+Farbmodus¦Colour scheme¦Esquema de color
+Sprache¦Language¦Idioma
+Schriftgröße¦Font size¦Tamaño de letra
+Beim Start verbinden¦Connect at start¦Conectar al iniciar
+Nach Abbruch neu verbinden¦Reconnect after loss¦Reconectar tras un corte
+Dauerbetrieb im Hintergrund¦Keep running in background¦Seguir en segundo plano
+Damit Android die Verbindung nicht schlafen legt¦So Android does not put the connection to sleep¦Para que Android no duerma la conexión
+erlaubt¦allowed¦permitido
+erlauben¦allow¦permitir
+Gesperrt¦Locked¦Bloqueado
+Die Zugangsdaten lassen sich nur ändern, wenn du nicht verbunden bist. Erst trennen.¦Login data can only be changed while not connected. Disconnect first.¦Los datos de acceso solo se cambian sin conexión. Desconecta primero.
+Neues Konto¦New account¦Cuenta nueva
+Name für das Konto¦Name of the account¦Nombre de la cuenta
+Konto umbenennen¦Rename account¦Renombrar cuenta
+Konto löschen¦Delete account¦Borrar cuenta
+Jedes Konto hat eigene Zugangsdaten und einen eigenen Systemmanager.¦Each account has its own login data and system manager.¦Cada cuenta tiene sus propios datos de acceso y gestor del sistema.
+Diesen Namen gibt es schon.¦This name already exists.¦Este nombre ya existe.
+Konto gewechselt:¦Account changed:¦Cuenta cambiada:
+Rufzeichen¦Callsign¦Indicativo
+Vorname¦First name¦Nombre
+E-Mail¦E-mail¦Correo
+Passwort¦Password¦Contraseña
+Stadt¦City¦Ciudad
+Stadtteil / Locator¦District / locator¦Barrio / locator
+Stadtteil oder Locator¦District or locator¦Barrio o locator
+Land¦Country¦País
+Systemmanager¦System manager¦Gestor del sistema
+Passwort anfordern¦Request password¦Solicitar contraseña
+per E-Mail¦by e-mail¦por correo
+Andere sehen:¦Others see:¦Otros ven:
+Eigene Adresse¦Own address¦Otra dirección
+Systemmanager (Adresse:Port)¦System manager (address:port)¦Gestor del sistema (dirección:puerto)
+Bitte erst ausfüllen:¦Please fill in first:¦Rellena primero:
+Deine Angaben gehen an¦Your data goes to¦Tus datos se envían a
+Das Passwort kommt dann per E-Mail.¦The password will then arrive by e-mail.¦La contraseña llegará por correo.
+Anfordern¦Request¦Solicitar
+Frage Passwort an …¦Requesting password …¦Solicitando contraseña …
+Der Systemmanager ist nicht erreichbar:¦The system manager cannot be reached:¦No se puede contactar con el gestor del sistema:
+Sprechtaste arbeitet¦Talk key works by¦Modo de la tecla PTT
+einrasten¦toggle¦fijar
+halten¦hold¦mantener
+drücken = an, noch mal = aus¦press = on, press again = off¦pulsar = sí, otra vez = no
+senden, solange gedrückt¦talk while pressed¦hablar mientras se pulsa
+Auch außerhalb der App¦Also outside the app¦También fuera de la app
+Nächster Raum¦Next room¦Sala siguiente
+Voriger Raum¦Previous room¦Sala anterior
+Alle Tasten löschen¦Clear all keys¦Borrar todas las teclas
+„Nächster“ und „Voriger Raum“ sind für einen Drehknopf oder Seitentasten gedacht.¦“Next” and “Previous room” are meant for a knob or side keys.¦«Sala siguiente» y «Sala anterior» son para un mando giratorio o teclas laterales.
+Sprechtaste immer¦Talk key always¦PTT siempre
+Damit die Sprechtaste auch geht, wenn eine andere App vorne ist:\n\n1. „Öffnen“ wählen\n2. In der Liste „FRN-PTT“ suchen (eventuell unter „Installierte Apps“)\n3. Einschalten und bestätigen\n4. Mit Zurück hierher\n\nDie App liest dabei keine Bildschirminhalte.¦To use the talk key while another app is in front:\n\n1. Choose “Open”\n2. Find “FRN-PTT” in the list (maybe under “Installed apps”)\n3. Switch it on and confirm\n4. Return with Back\n\nThe app does not read any screen contents.¦Para usar la tecla PTT cuando otra app está delante:\n\n1. Elige «Abrir»\n2. Busca «FRN-PTT» en la lista (quizá en «Apps instaladas»)\n3. Actívalo y confirma\n4. Vuelve con Atrás\n\nLa app no lee el contenido de la pantalla.
+Öffnen¦Open¦Abrir
+Mikrofon-Verstärkung¦Microphone gain¦Ganancia del micrófono
+Beim Sprechen soll der Balken grün bis gelb sein¦When talking the bar should be green to yellow¦Al hablar, la barra debe estar entre verde y amarillo
+Mikrofon testen¦Test microphone¦Probar micrófono
+Sprich ganz normal ins Mikrofon. Es wird nichts gesendet.¦Speak normally into the microphone. Nothing is transmitted.¦Habla normal al micrófono. No se transmite nada.
+Zu laut¦Too loud¦Demasiado alto
+Gut¦Good¦Bien
+Leise¦Quiet¦Bajo
+Verstärkung¦Gain¦Ganancia
+Signaltöne¦Signal tones¦Tonos de aviso
+Einzelne Töne¦Individual tones¦Tonos por separado
+Lautstärke der Töne¦Volume of the tones¦Volumen de los tonos
+Beim Einschalten hörst du den Ton.¦You hear the tone when switching it on.¦Al activarlo oyes el tono.
+Eigene Töne und Ansagen¦Own tones and announcements¦Tonos y anuncios propios
+Am PC per USB in diesen Ordner legen: toene/NAME.wav und ansagen/stunde_00.wav bis stunde_23.wav (Englisch ansagen/en, Spanisch ansagen/es). NAME ist:¦Copy from a PC by USB into this folder: toene/NAME.wav and ansagen/stunde_00.wav to stunde_23.wav (English ansagen/en, Spanish ansagen/es). NAME is:¦Copia desde un PC por USB a esta carpeta: toene/NAME.wav y ansagen/stunde_00.wav a stunde_23.wav (inglés ansagen/en, español ansagen/es). NAME es:
+Sendeerlaubnis (Quittungston)¦Permission to talk (beep)¦Permiso para hablar (pitido)
+Ende Empfang (Roger-Piep)¦End of reception (roger beep)¦Fin de recepción (roger beep)
+Getrennt¦Disconnected¦Desconectado
+Sendeerlaubnis abgelehnt¦Permission to talk refused¦Permiso para hablar denegado
+Fehler, Anmeldung abgelehnt¦Error, login refused¦Error, acceso rechazado
+Leerer Raum¦Empty room¦Sala vacía
+Neue Chatnachricht¦New chat message¦Nuevo mensaje de chat
+Sendezeit fast vorbei (10 s)¦Talk time almost over (10 s)¦Tiempo casi agotado (10 s)
+Stundenansage¦Hourly announcement¦Anuncio de la hora
+Ansage anhören¦Play announcement¦Escuchar anuncio
+Die Lautstärke stellst du mit den Lautstärketasten oder dem Regler am Gerät ein.¦Set the volume with the volume keys or the knob on the device.¦Ajusta el volumen con las teclas o el mando del dispositivo.
+Noch nichts passiert.¦Nothing has happened yet.¦Aún no ha pasado nada.
+FRN-Client für Android, Version¦FRN-Client for Android, version¦FRN-Client para Android, versión
+Version¦Version¦Versión
+Marizio, DL9LA. Freie Software unter der GPL Version 3 oder neuer. Quelltext: github.com/MarizioDL9LA/FRN-Client. Privates Projekt ohne Support und ohne Gewähr.¦Marizio, DL9LA. Free software under the GPL version 3 or later. Source code: github.com/MarizioDL9LA/FRN-Client. Private project, no support, no warranty.¦Marizio, DL9LA. Software libre bajo la GPL versión 3 o posterior. Código fuente: github.com/MarizioDL9LA/FRN-Client. Proyecto privado, sin soporte ni garantía.
+Von¦By¦De
+, Bildschirm¦, screen¦, pantalla
+Gerät¦Device¦Dispositivo
+Lizenzen lesen¦Read licences¦Leer licencias
+Lizenzen¦Licences¦Licencias
+GPL Version 3 lesen¦Read GPL version 3¦Leer GPL versión 3
+GPL Version 3¦GPL version 3¦GPL versión 3
+Suche neue Version …¦Checking for new version …¦Buscando nueva versión …
+Neue Version¦New version¦Nueva versión
+Suche nicht möglich:¦Check failed:¦Búsqueda no posible:
+Du hast die neueste Version (¦You have the latest version (¦Tienes la versión más reciente (
+Du hast Version¦You have version¦Tienes la versión
+. Soll ich die neue Version laden und installieren? Deine Einstellungen bleiben erhalten.\n\nEine laufende Verbindung wird dabei getrennt.¦. Download and install the new version? Your settings are kept.\n\nA running connection will be closed.¦. ¿Descargar e instalar la nueva versión? Tus ajustes se conservan.\n\nLa conexión actual se cerrará.
+Installieren¦Install¦Instalar
+Einmal erlauben¦Allow once¦Permitir una vez
+Android fragt, ob der FRN-Client Apps installieren darf. Bitte einschalten, zurückgehen und die Suche nach der neuen Version noch einmal starten.¦Android asks whether FRN-Client may install apps. Switch it on, go back and check for the new version again.¦Android pregunta si FRN-Client puede instalar apps. Actívalo, vuelve y busca de nuevo la nueva versión.
+Lade Version¦Loading version¦Descargando versión
+Hat nicht geklappt:¦Did not work:¦No ha funcionado:
+Gespeichert. Jetzt loslassen.¦Saved. Now release it.¦Guardado. Ahora suéltala.
+Fertig! Weiter mit OK oder Zurück.¦Done! Continue with OK or Back.¦¡Listo! Sigue con OK o Atrás.
+Erkannt:¦Detected:¦Detectada:
+Drücke jetzt die Taste am Gerät, die du dafür nehmen möchtest.¦Now press the key on the device that you want to use.¦Pulsa ahora la tecla del dispositivo que quieras usar.
+Tut sich nichts? Dann zuerst „Auch außerhalb der App“ einschalten.¦Nothing happens? Then switch on “Also outside the app” first.¦¿No pasa nada? Activa primero «También fuera de la app».
+WECHSLE ZU¦CHANGING TO¦CAMBIANDO A
+Du sendest¦You are talking¦Estás hablando
+Bitte warten …¦Please wait …¦Espera …
+noch¦time left¦quedan
+Frage Sendeerlaubnis an¦Asking for permission to talk¦Pidiendo permiso para hablar
+BEREIT¦READY¦LISTO
+GETRENNT¦DISCONNECTED¦DESCONECTADO
+VERBINDE¦CONNECTING¦CONECTANDO
+Teilnehmer im Raum¦users in the room¦usuarios en la sala
+Zuletzt¦Last¦Último
+Menü › Verbinden¦Menu › Connect¦Menú › Conectar
+Zum Starten „Verbinden“ antippen¦Tap “Connect” to start¦Toca «Conectar» para empezar
+Verbinden, um Teilnehmer zu sehen¦Connect to see the users¦Conecta para ver a los usuarios
+Einen Moment …¦One moment …¦Un momento …
+(du)¦(you)¦(tú)
+SPEICHERPLÄTZE¦MEMORY SLOTS¦MEMORIAS
+RÄUME¦ROOMS¦SALAS
+Erscheinen nach dem Verbinden¦Shown after connecting¦Aparecen al conectar
+Warte …¦Wait …¦Espera …
+SPRECHEN¦TALK¦HABLAR
+Speicher¦Memory¦Memoria
+Speichern in¦Saving in¦Guardar en
+gespeichert¦saved¦guardada
+Leer.¦Empty. Hold¦Vacía. Mantén
+Sekunden halten = diesen Raum speichern¦seconds = save this room¦segundos = guardar esta sala
+OK = tippen¦OK = type¦OK = escribir
+Deutschland¦Germany¦Alemania
+Europa¦Europe¦Europa
+Russland¦Russia¦Rusia
+Adresse ungültig¦Invalid address¦Dirección no válida
+Unerwartete Antwort des Systemmanagers¦Unexpected reply from the system manager¦Respuesta inesperada del gestor del sistema
+• Rufzeichen¦• Callsign¦• Indicativo
+• Name¦• First name¦• Nombre
+• E-Mail-Adresse¦• E-mail address¦• Correo electrónico
+• Stadt¦• City¦• Ciudad
+• Stadtteil oder Locator¦• District or locator¦• Barrio o locator
+Erledigt. Das Passwort kommt gleich per E-Mail an¦Done. The password will arrive shortly by e-mail at¦Hecho. La contraseña llegará en breve por correo a
+Diesen Namen (Rufzeichen, Name) gibt es dort schon. Für ein bestehendes Konto bitte das Passwort aus der alten Mail nehmen oder den Betreiber des Systemmanagers fragen.¦This name (callsign, first name) already exists there. For an existing account please use the password from the old e-mail or ask the operator of the system manager.¦Este nombre (indicativo, nombre) ya existe allí. Para una cuenta existente usa la contraseña del correo antiguo o pregunta al operador del gestor del sistema.
+Antwort des Systemmanagers:¦Reply from the system manager:¦Respuesta del gestor del sistema:
+(keine)¦(none)¦(ninguna)
+nicht belegt¦not assigned¦sin asignar
+Taste Nr.¦Key no.¦Tecla n.º
+Taste¦Key¦Tecla
+Senden beendet, Bildschirm ist ausgegangen.¦Talking ended, the screen went off.¦Transmisión terminada, la pantalla se apagó.
+Senden abgebrochen:¦Talking aborted:¦Transmisión interrumpida:
+Das Mikrofon ist nicht erlaubt.¦The microphone is not allowed.¦El micrófono no está permitido.
+Das Mikrofon lässt sich nicht öffnen.¦The microphone cannot be opened.¦No se puede abrir el micrófono.
+Keine Sendeerlaubnis (spricht gerade jemand?)¦No permission to talk (is someone talking?)¦Sin permiso para hablar (¿habla alguien?)
+Das Mikrofon liefert keinen Ton.¦The microphone gives no sound.¦El micrófono no da sonido.
+Das Mikrofon liefert keinen Ton. Bitte die App einmal öffnen und noch mal versuchen.¦The microphone gives no sound. Please open the app once and try again.¦El micrófono no da sonido. Abre la app una vez e inténtalo de nuevo.
+3 Minuten Sendezeit erreicht.¦3 minutes of talk time reached.¦Se alcanzaron los 3 minutos.
+GitHub antwortet mit Fehler¦GitHub replies with error¦GitHub responde con error
+Unerwartete Antwort von GitHub¦Unexpected reply from GitHub¦Respuesta inesperada de GitHub
+Download unvollständig¦Download incomplete¦Descarga incompleta
+Abdunkeln statt ausschalten¦Dim instead of switching off¦Oscurecer en vez de apagar
+Schwarz, die PTT geht sofort¦Black, PTT works at once¦Negro, el PTT va al instante
+Bildschirm an bei Empfang¦Screen on when receiving¦Encender pantalla al recibir
+Die PTT geht dann sofort zum Antworten¦The PTT then works at once for a reply¦Así el PTT funciona enseguida para responder
+Tasten prüfen¦Check keys¦Comprobar teclas
+keiner gefunden¦none found¦ninguna encontrada
+Zweiter Weg (geht auch im Dunkeln)¦Second way (also works in the dark)¦Segunda vía (también a oscuras)
+Bildschirm dunkel¦screen dark¦pantalla oscura
+Bildschirm an¦screen on¦pantalla encendida
+Drücke die PTT einmal bei hellem und einmal bei dunklem Bildschirm. Hier steht dann, was angekommen ist.¦Press the PTT once with the screen on and once with it dark. This page then shows what arrived.¦Pulsa el PTT una vez con la pantalla encendida y otra a oscuras. Aquí verás lo que ha llegado.
+Zweiter Weg für die PTT gefunden:¦Second way for the PTT found:¦Segunda vía para el PTT encontrada:
+gedrückt¦pressed¦pulsada
+losgelassen¦released¦soltada
+Zurück¦Back¦Atrás
+Schreiben¦Write¦Escribir
+▲▼ blättern¦▲▼ scroll¦▲▼ mover
+Wählen¦Select¦Elegir
+◀▶ Seite¦◀▶ page¦◀▶ página
+◀▶ Verstärkung¦◀▶ gain¦◀▶ ganancia
+Löschen¦Delete¦Borrar
+App beenden¦Quit app¦Cerrar la app
+App verlassen¦Leave app¦Salir de la app
+Trennt die Verbindung¦Disconnects¦Corta la conexión
+Im Hintergrund weiter¦Keep running in background¦Seguir en segundo plano
+Du hörst weiter mit¦You keep listening¦Sigues escuchando

@@ -1,0 +1,85 @@
+# FRN-Client für Android
+
+Eine Datei für alles: `FRN-Client-x.y.z-Android.apk` läuft auf Handys, Tablets und auf Funkgeräten mit Android und Tasten, getestet auf dem Hytera P50 (ab Android 7). Die App erkennt den Bildschirm selbst. Bedienung und Funktionen entsprechen dem PC-Client, Oberfläche auf Deutsch, Englisch und Spanisch.
+
+Dies ist ein inoffizielles, privates Projekt. Es hat nichts mit Hytera oder Google zu tun.
+
+## Auf das Handy oder Tablet
+
+1. Die APK-Datei auf dem Gerät herunterladen und antippen.
+2. Android fragt, ob diese App installieren darf. Einschalten, zurück, **Installieren**.
+3. Warnt Google Play Protect: „Weitere Details“ und dann „Trotzdem installieren“. Das kommt, weil die App nicht aus dem Play Store ist.
+4. Öffnen, Mikrofon erlauben, Zugangsdaten eintragen, **Verbinden**.
+
+## Auf ein Funkgerät mit Tasten
+
+Die APK-Datei auf das Gerät kopieren und dort in der Dateiverwaltung öffnen, oder vom Rechner mit `adb install FRN-Client-x.y.z-Android.apk` aufspielen. Manche Geräte sind vom Händler gesperrt, dann muss er das Installieren freigeben. Beim ersten Start fragt die App nach Mikrofon und Dauerbetrieb.
+
+## Erster Start auf dem P50
+
+1. Zugangsdaten ausfüllen. Mit den Pfeiltasten wählst du, **OK** tippt. Die Taste unten links ist „Fertig“, die unten rechts „Löschen“.
+2. Mit Zurück auf die Hauptseite. Die App fragt nach der Sprechtaste: **Anlernen**, dann die PTT einmal drücken und loslassen.
+3. Die Taste unten links (oder **OK**) öffnet das Menü, dort **Verbinden**.
+4. Drehknopf: Menü › Einstellungen › Sprechtaste und Tasten › **Nächster Raum**, Knopf eine Raste drehen. Ebenso **Voriger Raum**.
+
+## Bedienung
+
+| | P50 | Handy, Tablet |
+|---|---|---|
+| Sprechen | PTT halten | grünen Knopf halten |
+| Raum wechseln | links/rechts oder Drehknopf | oben auf den Raum tippen |
+| Platz speichern | Menü › Speicherplätze | Speicherknopf 10 Sekunden halten |
+| Menü | Taste unten links oder OK | drei Striche oben links |
+| App in den Hintergrund | Taste unten rechts › Im Hintergrund weiter | Zurück |
+| App beenden | Taste unten rechts › App beenden | Menü › App beenden |
+
+Beim Wechseln meldet sich die App erst sauber ab und wartet mindestens 3 Sekunden, wie am PC. So lange ist alles gesperrt.
+
+Die App darf nicht gleichzeitig mit dem PC-Client unter demselben Konto laufen, sonst stehst du doppelt im Raum.
+
+## PTT bei dunklem Display (P50)
+
+Nach 20 Sekunden ohne Bedienung dunkelt die App ab: Das ganze Display wird schwarz, auch Uhr und Akku verschwinden, die Helligkeit geht auf das Minimum. Die PTT sendet dann sofort und macht das Display hell. Jede andere Taste weckt es nur.
+
+Abschalten: Menü › Einstellungen › Sprechtaste und Tasten › **Abdunkeln statt ausschalten**. Auf Handy und Tablet ist es ab Werk aus.
+
+Abgedunkelt wird nur, solange die App vorne und verbunden ist. Auch wenn du das Display mit der roten Taste ausschaltest, sendet die PTT auf dem P50 weiter.
+
+Wahlweise geht mit **Bildschirm an bei Empfang** das Display an, wenn jemand spricht.
+
+Laufen zwei Funk-Apps gleichzeitig, senden bei der PTT möglicherweise beide. Beende die andere vorher.
+
+## Neue Versionen
+
+Bei jedem Start fragt die App bei GitHub nach, ob es eine neue Version gibt, und bietet sie zum Laden und Installieren an. Übertragen werden dabei weder Rufzeichen noch Passwort oder Einstellungen. Android fragt vor dem Installieren immer noch einmal nach. Die Einstellungen bleiben erhalten.
+
+## Datenschutz
+
+Die Einstellungen mit dem FRN-Passwort liegen im Klartext im geschützten Bereich der App, andere Apps kommen dort nicht heran. Verbindungen gehen nur zum eingestellten FRN-Server, zum Systemmanager und zu GitHub (Update-Suche). Der Dienst „FRN-PTT“ in den Bedienungshilfen ist freiwillig, er leitet nur die angelernten Tasten weiter und liest keine Bildschirminhalte.
+
+## Bewusst anders als am PC
+
+- **Keine Mini-Ansicht:** Die App ist schon kompakt und läuft im Hintergrund weiter.
+- **Keine Auswahl von Mikrofon und Lautsprecher, kein Empfangsregler:** Das macht Android selbst, die Lautstärke stellst du mit den Tasten am Gerät.
+- **Eigene Töne** liegen in einem festen Ordner statt in einem frei gewählten. Den Weg zeigt Menü › Einstellungen › Ton und Mikrofon.
+
+## Wenn etwas nicht geht
+
+- **Sprechtaste wird nicht erkannt:** Menü › Einstellungen › Sprechtaste und Tasten › „Auch außerhalb der App“ einschalten, dann neu anlernen.
+- **PTT öffnet weiter eine andere Funk-App:** Diese beenden oder in den Android-Einstellungen deaktivieren.
+- **Seitentaste am Handy ab Android 13:** Vorher Einstellungen › Apps › FRN-Client › drei Punkte › „Eingeschränkte Einstellungen zulassen“.
+- **Zu leise oder zu laut beim Senden:** Menü › Einstellungen › Ton und Mikrofon › Mikrofon-Verstärkung.
+
+## Selbst bauen
+
+Unter Ubuntu mit den Paketen `aapt dalvik-exchange zipalign apksigner` und einem JDK. `ANDROID_JAR` zeigt auf eine `android.jar` mit API 31:
+
+```
+ANDROID_JAR=/pfad/android.jar bash android/bau/bau.sh
+```
+
+Ohne eigenen Schlüssel entsteht nur ein nicht unterschriebenes Paket. Zum Installieren muss man es mit einem eigenen Schlüssel unterschreiben (`apksigner`).
+
+## Lizenz
+
+GNU GPL Version 3 oder neuer, siehe `LICENSE`. Bausteine anderer Autoren: `android/assets/LIZENZEN.txt`.

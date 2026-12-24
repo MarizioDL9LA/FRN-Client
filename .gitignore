@@ -20,3 +20,10 @@ libgsm.so*
 *.tar.xz
 *.deb
 bau-venv/
+# Android: Paket und Unterschrift nie hochladen
+*.apk
+*.p12
+*.jks
+*.keystore
+passwort*.txt
+signatur/

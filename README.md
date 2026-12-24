@@ -1,7 +1,7 @@
 # FRN-Client DL9LA
 
-Ein freier Client für das **Free Radio Network (FRN)** mit grafischer Oberfläche für **Windows, macOS und Linux**.
-Geschrieben in Python mit Qt (PySide6).
+Ein freier Client für das **Free Radio Network (FRN)** mit grafischer Oberfläche für **Windows, macOS, Linux und Android**.
+Am PC in Python mit Qt (PySide6) geschrieben, unter Android in Java ohne fremde Bibliotheken.
 
 > **Hinweis:** Dies ist ein **inoffizieller** Client.
 > Das FRN-Protokoll wurde anhand öffentlich verfügbarer Beschreibungen nachgebaut, damit der Client mit bestehenden FRN-Servern zusammenarbeitet.
@@ -42,6 +42,7 @@ Fertige Pakete gibt es unter **Releases**:
 - **Linux (Debian, Ubuntu, Mint, Raspberry Pi OS):** `frn-client_x.y.z_amd64.deb` bzw. `_arm64.deb` doppelklicken und „Installieren“. Danach steht der FRN-Client im Menü.
   **Update auf eine neue Version:** Ab Version 0.1.18 im FRN-Client oben im Menü **Client › „Update installieren …“** wählen, die neue .deb-Datei aussuchen und das eigene Passwort eingeben. Danach das Programm neu starten. (Ein Doppelklick auf die neue .deb funktioniert unter Ubuntu 24.04 nicht, weil das App Center eine .deb nicht über eine vorhandene Version installieren kann; es zeigt dann nur grau „Installed“.) Ältere Versionen bis 0.1.17 einmalig im Terminal entfernen: `sudo apt remove frn-client`, danach die neue .deb doppelklicken. Zum Deinstallieren gibt es ab 0.1.18 im Anwendungsmenü den Eintrag **„FRN-Client deinstallieren“**. Die Einstellungen bleiben immer erhalten (Ordner `~/.config/frn-client`).
 - **Andere Linux-Distributionen:** `FRN-Client-x.y.z-Linux-<arch>.tar.xz` entpacken und `FRN-Client` starten (ohne root).
+- **Android (Handy, Tablet, Funkgeräte wie Hytera P50, ab Android 7):** `FRN-Client-x.y.z-Android.apk` herunterladen, öffnen und das Installieren erlauben. Einzelheiten in [android/ANLEITUNG.md](android/ANLEITUNG.md).
 
 ## Selbst starten (aus dem Quelltext)
 
@@ -74,6 +75,7 @@ Die Einstellungen liegen in `einstellungen.txt` im Datenordner
 - macOS: `bash bau/build_mac.sh`
 - Windows: Schritte in `bau/build_windows.sh` (Installer mit NSIS)
 - Linux: `bash bau/build_linux.sh` (baut x86_64 und aarch64)
+- Android: `bash android/bau/bau.sh`, siehe [android/ANLEITUNG.md](android/ANLEITUNG.md)
 
 ## Lizenz
 

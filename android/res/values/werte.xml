@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dienst_text">Lets the talk key work while another app is in front. FRN-Client does not read any screen contents.</string>
+    <style name="Frn" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/grund</item>
+        <item name="android:statusBarColor">@color/grund</item>
+        <item name="android:navigationBarColor">@color/grund</item>
+        <item name="android:colorAccent">#22c3b0</item>
+    </style>
+    <color name="grund">#121a24</color>
+</resources>
