@@ -43,7 +43,7 @@ steht in `LIZENZEN/Qt-Fremdteile/Qt-Fremdteile.md`, die Lizenztexte in `LIZENZEN
 ## Nur im Linux-Paket
 
 Die Python-Laufzeit von conda-forge (u. a. OpenSSL, libffi, zlib, xz, bzip2, zstd, ncurses, readline, libnsl, libxcrypt,
-libuuid, expat, tzdata, ca-certificates, packaging, libstdc++/libgcc mit GCC-Laufzeitausnahme, PortAudio) und einige
+libuuid, expat, ca-certificates, packaging, libstdc++/libgcc mit GCC-Laufzeitausnahme, PortAudio) und einige
 X11-Hilfsbibliotheken aus Ubuntu 22.04 (xcb-util-cursor/-image/-renderutil/-wm/-keysyms, libxcb-xkb, libxkbcommon-x11,
 alle MIT-artig). Deren Lizenztexte liegen im Paket im Ordner `LIZENZEN-Linux/`. ALSA wird nicht mitgeliefert, sondern
 vom System genommen.

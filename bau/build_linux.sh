@@ -52,6 +52,10 @@ PY
   # von nichts im Paket gebraucht (geprueft per readelf NEEDED): weglassen
   rm -f "$P"/lib/libgomp* "$P"/lib/libquadmath* "$P"/lib/libitm* "$P"/lib/libatomic*
   rm -rf "$S/LIZENZEN-Linux/_openmp_mutex" "$S/LIZENZEN-Linux/libgomp"
+  # Reste von Tcl/Tk und vom Linker (binutils) gehoeren nicht ins Programm
+  rm -rf "$P"/lib/tdbc* "$P"/lib/tcl*Config.sh "$P"/lib/tkConfig.sh "$P"/*-conda-linux-gnu
+  # nur Lizenzen von Paketen, deren Dateien wirklich im Paket liegen
+  rm -rf "$S/LIZENZEN-Linux"/{pip,setuptools,wheel,tzdata,ld_impl_linux-64,ld_impl_linux-aarch64}
   find "$P/bin" -mindepth 1 ! -name 'python3*' ! -name python -delete
   find "$P" -name __pycache__ -type d -prune -exec rm -rf {} +
   # 2) Wheels
