@@ -28,7 +28,8 @@ Am PC in Python mit Qt (PySide6) geschrieben, unter Android in Java ohne fremde 
 - Eigener Status QRV/QRL/QRT steuert Hören und Senden, automatisch neu verbinden nach Abbruch
 - Signaltöne einzeln abschaltbar oder durch eigene WAV-Dateien ersetzbar
 - Modernes Aussehen mit mehreren dunklen und hellen Farbmodi (Standard: Türkisblau), Schriftgröße einstellbar, Pegelanzeige fürs Mikrofon mit Mikrofontest
-- Meldung beim Start, wenn es eine neue Version gibt (fragt nur die Versionsnummer bei GitHub ab, abschaltbar)
+- Meldung beim Start, wenn es eine neue Version gibt, mit Knopf „Installieren“: lädt das passende Paket, prüft es über die Prüfsumme von GitHub und installiert es (abschaltbar)
+- Sprache jederzeit oben im Menü „🌐 Language“ umstellbar
 - Oberfläche auf Deutsch, Englisch und Spanisch (User interface in English and Spanish)
 
 Eine ausführliche Bedienungsanleitung steht in [ANLEITUNG.md](ANLEITUNG.md).
