@@ -1,6 +1,6 @@
 # Bedienungsanleitung FRN-Client DL9LA
 
-Diese Anleitung beschreibt Version 0.1.24. Sie wurde nach bestem Wissen geschrieben.
+Diese Anleitung beschreibt Version 0.1.25. Sie wurde nach bestem Wissen geschrieben.
 
 > **Privates Projekt, kein Support:** Ich teile den Client gern zum Benutzen. Fehler dürfen gemeldet werden, aber ob und wann ich sie bearbeite, entscheide ich selbst. Es gibt keinen Support und keine Weiterentwicklung auf Zuruf. Bitte so benutzen, wie er ist, oder eben nicht.
 > *Private project, no support: feel free to use it and to report bugs, but whether and when they get fixed is up to me. Use it as it is, or don't.*
@@ -71,6 +71,8 @@ Den **Farbmodus** (dunkel, mittel, hell) wählt man im Menü **Ansicht › Farbm
 - **Sprechen**: Sprechtaste drücken oder auf den Knopf **SPRECHEN** klicken. Der Knopf wird rot und zählt von **3:00** herunter. Bei 10 Sekunden kommt ein Warnton, bei 0:00 hört der Client von selbst auf zu senden.
 - Während des Sendens sind die Menüs, die Einstellungen und die Speichertasten gesperrt.
 - Oben steht, wer gerade spricht: „Uhrzeit – RX: Rufzeichen, Name; Stadt“.
+- Nach dem Durchgang steht dort, wer **zuletzt** gesprochen hat, mit Uhrzeit.
+- Unten neben der Sprechtaste gibt es zwei Pegelbalken: **Mic** (dein Mikrofon) und **Net** (was von der Gegenstation ankommt).
 
 ## 6. Teilnehmerliste
 
@@ -92,6 +94,17 @@ Unten neben der Pegelanzeige sind **6 Speichertasten** für Server und Raum.
 - **Speichern**: oben Server und Raum auswählen, dann eine Taste **10 Sekunden gedrückt halten**, bis es piept.
 - **Benutzen**: Taste kurz drücken. Der Client verbindet sich mit diesem Server und Raum oder wechselt dorthin.
 - Belegte Tasten sind farbig. Die Taste, mit deren Server und Raum man gerade verbunden ist, leuchtet voll. Leere Tasten haben einen gestrichelten Rand.
+
+### Mini-Ansicht
+
+Ein kleines Fenster, das immer im Vordergrund bleibt. Es zeigt Server und Raum, wer gerade spricht (grün = RX, rot = TX mit Restzeit) und hat eine große Sprechtaste.
+
+- **Öffnen**: oben auf **▣ Mini** klicken, oder Menü Ansicht › Mini-Ansicht, oder Strg+M (Mac: Cmd+M). Die Verbindung bleibt bestehen.
+- **Verschieben**: an einer freien Stelle mit der Maus packen und ziehen. Die Position wird gemerkt.
+- Unter der Anzeige steht, wer zuletzt gesprochen hat, unter der Sprechtaste ein Pegelbalken: beim Senden **Mic** (Mikrofon), beim Empfang **Net** (Gegenstation).
+- **Server/Raum wechseln**: oben auf Server und Raum (mit dem ▾) klicken. Es erscheinen die belegten Speichertasten und die Räume des aktuellen Servers.
+- **Zurück zur großen Ansicht**: auf **⤢** klicken oder doppelt ins Fenster klicken.
+- Die Sprechtaste der Tastatur (z. B. Leertaste) funktioniert auch hier.
 
 ## 9. Admin-Funktionen
 

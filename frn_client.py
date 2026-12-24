@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.1.24"
+VERSION = "0.1.25"
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 
@@ -364,7 +364,13 @@ class Ton:
     def empfange(self, gsm):
         if self.dekoder is None:
             self.neuer_durchgang()
-        self.ausgabe.spiele(self.dekoder.paket(gsm))
+        pcm = self.dekoder.paket(gsm)
+        self.ausgabe.spiele(pcm)
+        try:
+            from ton_ausgabe import pegel_db
+            self.melde_pegel("netz", pegel_db(pcm))
+        except Exception:
+            pass
 
     # --- Sprechen
     def senden_ein(self, client, fertig):
@@ -1196,6 +1202,10 @@ class Hauptfenster(QMainWindow):
             a.setChecked(name == self.e.get("farbmodus"))
             a.triggered.connect(lambda _=False, n=name: self.farbmodus(n))
         self._farb_aktionen = farben.actions()
+        ansicht.addSeparator()
+        mini_a = ansicht.addAction("Mini-Ansicht (immer im Vordergrund)")
+        mini_a.setShortcut(QKeySequence("Ctrl+M"))
+        mini_a.triggered.connect(self.mini_an)
 
         oben = QHBoxLayout()
         self.server = QComboBox()
@@ -1248,6 +1258,10 @@ class Hauptfenster(QMainWindow):
         oben.addStretch(1)
         oben.addWidget(QLabel("Status:"))
         oben.addWidget(self.status)
+        mini_knopf = QPushButton("▣  Mini")
+        mini_knopf.setToolTip("Kleine Ansicht, immer im Vordergrund")
+        mini_knopf.clicked.connect(self.mini_an)
+        oben.addWidget(mini_knopf)
         self.zahnrad = QPushButton("⚙  Einstellungen")
         self.zahnrad.clicked.connect(lambda: self.einstellungen())
         oben.addWidget(self.zahnrad)
@@ -1383,10 +1397,19 @@ class Hauptfenster(QMainWindow):
         self.pegel = QProgressBar()
         self.pegel.setRange(-50, 0)
         pegel_setzen(self.pegel, -50)
-        self.pegel.setFormat("Mikro %v dB")
+        self.pegel.setFormat("Mic %v dB")
         self.pegel.setToolTip("Grün = leise bis gut, Gelb (ab -12 dB) = kräftig, richtig für Sprache, Rot (ab -3 dB) = zu laut")
         self.pegel.setMinimumWidth(220)
         self.pegel.setMaximumWidth(300)
+        self.netz_pegel = QProgressBar()              # Pegel dessen, was aus dem Netz kommt
+        self.netz_pegel.setRange(-50, 0)
+        pegel_setzen(self.netz_pegel, -50)
+        self.netz_pegel.setFormat("Net %v dB")
+        self.netz_pegel.setToolTip("Pegel der Gegenstation (was aus dem Netz ankommt)")
+        self.netz_pegel.setMinimumWidth(220)
+        self.netz_pegel.setMaximumWidth(300)
+        self._netz_zeit = 0.0
+        self.letzter_sprecher = None                  # (Rufzeichen/Name, Uhrzeit)
         self.sprechtaste = QPushButton("SPRECHEN")
         self.sprechtaste.setObjectName("sprechen")
         self.sprechtaste.setMinimumHeight(70)
@@ -1412,7 +1435,13 @@ class Hauptfenster(QMainWindow):
             speicher.addWidget(b, (n - 1) // 3, (n - 1) % 3)
             self.speicher_tasten.append(b)
         unten.addLayout(speicher, 1)
-        unten.addWidget(self.pegel)
+        balken = QVBoxLayout()
+        balken.setSpacing(6)
+        balken.addStretch(1)
+        balken.addWidget(self.pegel)
+        balken.addWidget(self.netz_pegel)
+        balken.addStretch(1)
+        unten.addLayout(balken)
         unten.addWidget(self.sprechtaste)
         self._speicher_halten = None                  # (Nummer, Startzeit) waehrend gedrueckt
         self._speicher_aktiv = None
@@ -1646,7 +1675,10 @@ class Hauptfenster(QMainWindow):
                 verlauf("#8a6410", "#c08a1a"), "#fff8e6", "#c08a1a"
         else:
             verbunden = bool(self.client and self.client.lauf)
-            inhalt = "Bereit  ·  kein Durchgang" if verbunden else "Nicht verbunden"
+            if verbunden and self.letzter_sprecher:
+                inhalt = T("Bereit  ·  zuletzt: {}").replace("{}", f"{self.letzter_sprecher[0]}  ({self.letzter_sprecher[1]})")
+            else:
+                inhalt = "Bereit  ·  kein Durchgang" if verbunden else "Nicht verbunden"
             hg, fg, schein = f["flaeche"], f["gedimmt"], None
         self._rxtx_modus = modus
         punkt = "●  " if schein else ""
@@ -1661,6 +1693,34 @@ class Hauptfenster(QMainWindow):
                 c = QColor(schein)
                 c.setAlpha(110)
                 schein_an.setColor(c)
+        mini = getattr(self, "mini", None)
+        if mini is not None and mini.isVisible():
+            mini.aktualisieren()
+
+    def mini_an(self):
+        if getattr(self, "mini", None) is None:
+            self.mini = MiniFenster(self)
+        pos = (self.e.get("mini_pos") or "").split(",")
+        self.mini.adjustSize()
+        if len(pos) == 2 and all(x.lstrip("-").isdigit() for x in pos):
+            p = QPoint(int(pos[0]), int(pos[1]))
+            if QApplication.screenAt(p + QPoint(20, 20)) is not None:   # nur, wenn der Bildschirm noch da ist
+                self.mini.move(p)
+        else:
+            r = (self.screen() or QApplication.primaryScreen()).availableGeometry()
+            self.mini.move(r.right() - self.mini.width() - 30, r.top() + 60)
+        self.mini.aktualisieren()
+        self.mini.show()
+        self.mini.raise_()
+        self.mini.activateWindow()
+        self.hide()
+
+    def mini_aus(self):
+        if getattr(self, "mini", None) is not None:
+            self.mini.hide()
+        self.show()
+        self.raise_()
+        self.activateWindow()
 
     def farbmodus(self, name, speichern=True):
         if speichern:
@@ -1695,7 +1755,9 @@ class Hauptfenster(QMainWindow):
             im_dialog = QApplication.activeModalWidget() is not None
             tippt = isinstance(fokus, (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox)) or \
                 (isinstance(fokus, QComboBox) and fokus.isEditable())
-            if not tippt and not im_dialog and self.isActiveWindow():
+            mini = getattr(self, "mini", None)
+            aktiv = self.isActiveWindow() or (mini is not None and mini.isActiveWindow())
+            if not tippt and not im_dialog and aktiv:
                 if not ev.isAutoRepeat():
                     if typ == QEvent.KeyPress:
                         self._taste_gedrueckt()
@@ -1836,6 +1898,8 @@ class Hauptfenster(QMainWindow):
         self.statusBar().showMessage("Nicht verbunden")
         self.setWindowTitle(PROGRAMMNAME)
         self.sprecher = None
+        self.letzter_sprecher = None
+        pegel_setzen(self.netz_pegel, -50)
         self._rxtx("ruhe")
 
     def _neu_verbinden(self):
@@ -1977,6 +2041,19 @@ class Hauptfenster(QMainWindow):
                     QTimer.singleShot(5000, self._neu_verbinden)
         elif art == "pegel_mikro":
             pegel_setzen(self.pegel, d)
+            mini = getattr(self, "mini", None)
+            if mini is not None and mini.isVisible() and not self._netz_zeit:
+                if mini.pegel.format() != "Mic %v dB":
+                    mini.pegel.setFormat("Mic %v dB")
+                pegel_setzen(mini.pegel, d)
+        elif art == "pegel_netz":
+            pegel_setzen(self.netz_pegel, d)
+            self._netz_zeit = time.time()
+            mini = getattr(self, "mini", None)
+            if mini is not None and mini.isVisible():     # Mini hat nur einen Balken: bei Empfang "Net"
+                if mini.pegel.format() != "Net %v dB":
+                    mini.pegel.setFormat("Net %v dB")
+                pegel_setzen(mini.pegel, d)
         elif art == "pegel_senden":
             self.toene.spiele("quittung")
             self._tx_start = time.time()
@@ -1995,6 +2072,8 @@ class Hauptfenster(QMainWindow):
             self.sprechtaste.setText("SPRECHEN")
             self._sprechtaste_farbe(False)
             pegel_setzen(self.pegel, -50)
+            if getattr(self, "mini", None) is not None:
+                pegel_setzen(self.mini.pegel, -50)
             self._rxtx("ruhe")
             self._markiere_sprecher(None)
             if ergebnis == "keine_erlaubnis":
@@ -2113,6 +2192,10 @@ class Hauptfenster(QMainWindow):
             return
         self._speicher_halten = None
         self._speicher_beschriften()
+        self._speicher_waehlen(n)
+
+    def _speicher_waehlen(self, n):
+        """Mit Server und Raum aus Speicherplatz n verbinden (Taste oder Mini-Ansicht)."""
         adr = self.e.get(f"speicher.{n}.server", "")
         raum = self.e.get(f"speicher.{n}.raum", "") or "Test"
         if not adr:
@@ -2159,6 +2242,12 @@ class Hauptfenster(QMainWindow):
             self.zahnrad.setToolTip("" if frei else "Gesperrt, solange du verbunden bist. Erst trennen.")
         self._uhr_takt()
         self._sendezeit_takt()
+        if self._netz_zeit and time.time() - self._netz_zeit > 0.6:   # kein Ton mehr aus dem Netz
+            self._netz_zeit = 0.0
+            pegel_setzen(self.netz_pegel, -50)
+            if getattr(self, "mini", None) is not None:   # Mini-Balken zurück auf Mikrofon
+                self.mini.pegel.setFormat("Mic %v dB")
+                pegel_setzen(self.mini.pegel, -50)
         if self.sprecher and time.time() - self.letztes_paket > 1.5:
             if self.ton:
                 a = self.ton.ausgabe
@@ -2166,6 +2255,7 @@ class Hauptfenster(QMainWindow):
                     self._ereignis_merken(
                         f"Ton von [{self.sprecher}]: {a.aussetzer} Lücken (Internet), "
                         f"{a.geraet_aussetzer} Aussetzer der Tonausgabe (Rechner)", "Ton")
+            self.letzter_sprecher = (self.sprecher, time.strftime("%H:%M"))
             self.sprecher = None
             if self.status.currentIndex() != 2:
                 self.toene.spiele("roger")
@@ -2593,6 +2683,7 @@ class Hauptfenster(QMainWindow):
                                     and bool(self.client and self.client.lauf))
         self.sprechtaste.setToolTip({0: "", 1: "QRL: nur hören, Senden gesperrt",
                                      2: "QRT: weder hören noch senden"}[index])
+        self._rxtx(getattr(self, "_rxtx_modus", "ruhe")) if getattr(self, "_rxtx_modus", "ruhe") in ("ruhe", "warte") else None
         self.statusBar().showMessage({0: "QRV – hören und senden", 1: "QRL – nur hören",
                                       2: "QRT – stumm, Senden gesperrt"}[index], 5000)
 
@@ -2711,6 +2802,171 @@ class Hauptfenster(QMainWindow):
             self.ton.schliessen()
         speichere_einstellungen(self.e)
         super().closeEvent(ev)
+
+
+class MiniFenster(QWidget):
+    """Kleine Ansicht: immer im Vordergrund, frei verschiebbar, nur Verbindung, wer spricht und PTT."""
+
+    def __init__(self, haupt):
+        super().__init__(None, Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.haupt = haupt
+        self.setWindowTitle(PROGRAMMNAME)
+        self.setObjectName("mini")
+        self.setAttribute(Qt.WA_TranslucentBackground)       # runde Ecken ohne weißen Rand
+        self._ziehen = None
+        rahmen = QFrame(self)
+        rahmen.setObjectName("karte")
+        aussen = QVBoxLayout(self)
+        aussen.setContentsMargins(0, 0, 0, 0)
+        aussen.addWidget(rahmen)
+        lay = QVBoxLayout(rahmen)
+        lay.setContentsMargins(8, 6, 8, 8)
+        lay.setSpacing(5)
+
+        kopf = QHBoxLayout()
+        kopf.setSpacing(6)
+        punkt = QLabel("◉")
+        punkt.setObjectName("marke_punkt")
+        self.ort = QPushButton()
+        self.ort.setObjectName("miniort")
+        self.ort.setCursor(Qt.PointingHandCursor)
+        self.ort.setToolTip("Klicken: gespeicherten Server/Raum oder anderen Raum wählen")
+        self.ort.setFont(_schrift(self.ort.font(), 0, fett=True))
+        self.ort.clicked.connect(self._ort_menue)
+        gross = QPushButton("⤢")
+        gross.setObjectName("klein")
+        gross.setFixedSize(24, 24)
+        gross.setToolTip("Zurück zur großen Ansicht")
+        gross.clicked.connect(haupt.mini_aus)
+        kopf.addWidget(punkt)
+        kopf.addWidget(self.ort, 1)
+        kopf.addWidget(gross)
+        lay.addLayout(kopf)
+
+        self.anzeige = QLabel()
+        self.anzeige.setObjectName("minirxtx")
+        self.anzeige.setAlignment(Qt.AlignCenter)
+        self.anzeige.setWordWrap(True)
+        self.anzeige.setMinimumHeight(28)
+        lay.addWidget(self.anzeige)
+
+        self.ptt = QPushButton("SPRECHEN")
+        self.ptt.setObjectName("sprechen")
+        self.ptt.setMinimumHeight(60)
+        self.ptt.pressed.connect(haupt._taste_gedrueckt)
+        self.ptt.released.connect(haupt._taste_losgelassen)
+        lay.addWidget(self.ptt)
+        self.pegel = QProgressBar()
+        self.pegel.setRange(-50, 0)
+        self.pegel.setFormat("Mic %v dB")
+        self.pegel.setFixedHeight(16)
+        self.pegel.setStyleSheet("font-size:11px")
+        pegel_setzen(self.pegel, -50)
+        lay.addWidget(self.pegel)
+        self.setFixedWidth(220)
+
+    def aktualisieren(self):
+        h = self.haupt
+        f = farbmodi.farben(h.e.get("farbmodus"))
+        c = h.client
+        if c and c.lauf:
+            host = getattr(h, "_ort", "") or ""
+            self.ort.setText(f"{kurzname(host.split(',')[0])} · {c.raum}  ▾")
+            self.ort.setToolTip(f"{host.split(',')[0]}, {T('Raum')} {c.raum}\n" +
+                                T("Klicken: gespeicherten Server/Raum oder anderen Raum wählen"))
+        else:
+            self.ort.setText(T("Nicht verbunden") + "  ▾")
+        self.ort.setStyleSheet(f"QPushButton#miniort{{background:transparent;border:none;text-align:left;"
+                               f"padding:2px 4px;color:{f['text']}}}"
+                               f"QPushButton#miniort:hover{{background:{f['feld']};border-radius:8px}}")
+        modus = getattr(h, "_rxtx_modus", "ruhe")
+        text = h.rxtx.text().replace("●  ", "")
+        if "  –  " in text:
+            text = text.split("  –  ", 1)[1]
+        farben = {"rx": ("#15964a", "#22c55e"), "tx": ("#c81e1e", "#ef4444"),
+                  "tx_ende": ("#c2570c", "#f59e0b"), "warte": ("#8a6410", "#c08a1a")}
+        if modus in farben:
+            hg, fg, rand = farbmodi.verlauf(*farben[modus]), "#ffffff", "none"
+        else:
+            hg, fg, rand = f["flaeche"], f["gedimmt"], f"1px solid {f['rand']}"
+            z = h.letzter_sprecher if (c and c.lauf) else None
+            if z:
+                text = T("Zuletzt: {}").replace("{}", f"{z[0].split(',')[0]}  {z[1]}")       # nur Rufzeichen, passt in eine Zeile
+            else:
+                text = T("Bereit") if c and c.lauf else "–"
+        self.anzeige.setText(text)
+        self.anzeige.setStyleSheet(f"QLabel#minirxtx{{background:{hg};color:{fg};border-radius:12px;"
+                                   f"border:{rand};font-size:13px;font-weight:bold;padding:3px 6px}}")
+        self.ptt.setEnabled(h.sprechtaste.isEnabled())
+        self.ptt.setText(h.sprechtaste.text())
+        self.ptt.setToolTip(h.sprechtaste.toolTip())
+        sendet = h.sprechtaste.property("sendet") or "false"
+        if self.ptt.property("sendet") != sendet:
+            self.ptt.setProperty("sendet", sendet)
+            self.ptt.style().unpolish(self.ptt)
+            self.ptt.style().polish(self.ptt)
+
+    def _ort_menue(self):
+        """Klick auf Server/Raum: Speicherplätze und Räume des aktuellen Servers zur Auswahl."""
+        h = self.haupt
+        menue = QMenu(self)
+        gesperrt = bool(getattr(h, "_wechsel_wartet", False) or (h.ton and h.ton.senden_aktiv))
+        ort = h._ort.lower() if (h.client and h.client.lauf and h._ort) else ""
+        belegt = False
+        for n in range(1, len(h.speicher_tasten) + 1):
+            adr = h.e.get(f"speicher.{n}.server", "")
+            if not adr:
+                continue
+            if not belegt:
+                menue.addAction(T("Speicher")).setEnabled(False)
+                belegt = True
+            raum = h.e.get(f"speicher.{n}.raum", "")
+            name = h.e.get(f"speicher.{n}.name") or kurzname(adr)
+            a = menue.addAction(f"{name} · {raum}" if raum else name)
+            a.setCheckable(True)
+            a.setChecked(bool(ort) and f"{adr.strip().lower()}, {raum.strip().lower()}" == ort)
+            a.setEnabled(not gesperrt)
+            a.triggered.connect(lambda _=False, n=n: h._speicher_waehlen(n))
+        if not belegt:
+            leer = menue.addAction(T("Keine Speicherplätze belegt"))
+            leer.setEnabled(False)
+        raeume = [h.raum.itemText(i) for i in range(h.raum.count()) if h.raum.itemText(i)]
+        if h.client and h.client.lauf and raeume:
+            menue.addSeparator()
+            menue.addAction(T("Räume auf diesem Server")).setEnabled(False)
+            for r in raeume:
+                a = menue.addAction(r)
+                a.setCheckable(True)
+                a.setChecked(r == h.client.raum)
+                a.setEnabled(not gesperrt and r != h.client.raum)
+                a.triggered.connect(lambda _=False, r=r: h.raum_wechseln(r))
+        menue.exec(self.ort.mapToGlobal(QPoint(0, self.ort.height())))
+
+    # Fenster mit der Maus an jeder freien Stelle verschieben
+    def mousePressEvent(self, ev):
+        if ev.button() == Qt.LeftButton:
+            self._ziehen = ev.globalPosition().toPoint() - self.frameGeometry().topLeft()
+            ev.accept()
+
+    def mouseMoveEvent(self, ev):
+        if self._ziehen is not None and ev.buttons() & Qt.LeftButton:
+            self.move(ev.globalPosition().toPoint() - self._ziehen)
+            ev.accept()
+
+    def mouseReleaseEvent(self, ev):
+        if self._ziehen is not None:
+            self._ziehen = None
+            p = self.pos()
+            self.haupt.e["mini_pos"] = f"{p.x()},{p.y()}"
+            speichere_einstellungen(self.haupt.e)
+
+    def mouseDoubleClickEvent(self, ev):
+        self.haupt.mini_aus()
+
+    def closeEvent(self, ev):          # Fenster zu (z. B. Alt+F4, Cmd+Q) = Programm beenden
+        super().closeEvent(ev)
+        if not self.haupt.isVisible():
+            self.haupt.close()
 
 
 def _karte(inhalt=None):
@@ -3055,6 +3311,11 @@ def main():
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("DL9LA.FRN-Client")
         except Exception:
             pass
+    if sys.platform.startswith("linux") and os.environ.get("WAYLAND_DISPLAY") and os.environ.get("DISPLAY") \
+            and not os.environ.get("QT_QPA_PLATFORM"):
+        # Unter Wayland darf ein Programm weder "immer im Vordergrund" noch die eigene Fensterposition
+        # setzen (Mini-Ansicht). Über XWayland (X11) geht beides.
+        os.environ["QT_QPA_PLATFORM"] = "xcb"
     sprachen.installieren(lade_einstellungen().get("sprache") or system_sprache())
     app = QApplication(sys.argv)
     app.setApplicationName(PROGRAMMNAME)

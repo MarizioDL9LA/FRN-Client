@@ -20,6 +20,8 @@ Geschrieben in Python mit Qt (PySide6).
 - Hören und Sprechen (GSM 06.10), Sprechtaste frei belegbar, halten oder einrasten
 - 3-Minuten-Sendezähler mit Warnton und automatischem Ende
 - Chat, auch privat; einklappbar für mehr Platz, klappt bei einer Nachricht von selbst auf
+- Mini-Ansicht: kleines Fenster, immer im Vordergrund, mit Sprechtaste, RX/TX-Anzeige und Auswahl der Speichertasten
+- Anzeige, wer zuletzt gesprochen hat; Pegelbalken für Mikrofon (Mic) und Empfang (Net)
 - Admin-Funktionen: stummschalten, sperren, Adminrechte, Zugriffsliste, Info-Nachricht, Kommentare
 - Ereignisprotokoll, Uhr, Stundenansage auf Deutsch, Englisch oder Spanisch, auch mit eigenen Aufnahmen (nur lokal, abschaltbar)
 - 6 Speichertasten für Server + Raum (kurz drücken = verbinden, 10 Sekunden halten = aktuellen Server und Raum speichern)
