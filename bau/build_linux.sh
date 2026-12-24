@@ -38,6 +38,9 @@ for j in glob.glob(os.path.join(p, "conda-meta", "*.json")):
     q = os.path.join(d.get("extracted_package_dir", ""), "info", "licenses")
     if os.path.isdir(q):
         shutil.copytree(q, os.path.join(ziel, d["name"]), dirs_exist_ok=True)
+    q2 = os.path.join(d.get("extracted_package_dir", ""), "share", "licenses")   # z. B. libgcc, libstdcxx
+    if os.path.isdir(q2):
+        shutil.copytree(q2, os.path.join(ziel, d["name"]), dirs_exist_ok=True)
 PY
   rm -rf "$S/LIZENZEN-Linux/alsa-lib" "$S/LIZENZEN-Linux/tk"
   rm -rf "$P/conda-meta" "$P/include" "$P/man" "$P/share" "$P/ssl/man" "$P/lib/pkgconfig" "$P/lib/cmake" "$P/compiler_compat"
@@ -45,7 +48,10 @@ PY
   rm -rf "$P"/lib/python3.12/{pydoc_data,venv,sqlite3} "$P"/lib/python3.12/lib-dynload/_sqlite3* "$P"/lib/libsqlite3* "$P"/lib/sqlite3.*
   rm -f "$P"/lib/*.a "$P"/lib/libtk* "$P"/lib/libtcl* "$P"/lib/python3.12/lib-dynload/_tkinter*
   rm -rf "$P"/lib/tk8* "$P"/lib/tcl8* "$P"/lib/itcl* "$P"/lib/thread2*
-  rm -f "$P"/lib/libasound*            # ALSA immer vom System nehmen (Pulse/PipeWire-Plugins)
+  rm -f "$P"/lib/libasound* "$P"/lib/libatopology*   # ALSA (alsa-lib) immer vom System nehmen (Pulse/PipeWire-Plugins)
+  # von nichts im Paket gebraucht (geprueft per readelf NEEDED): weglassen
+  rm -f "$P"/lib/libgomp* "$P"/lib/libquadmath* "$P"/lib/libitm* "$P"/lib/libatomic*
+  rm -rf "$S/LIZENZEN-Linux/_openmp_mutex" "$S/LIZENZEN-Linux/libgomp"
   find "$P/bin" -mindepth 1 ! -name 'python3*' ! -name python -delete
   find "$P" -name __pycache__ -type d -prune -exec rm -rf {} +
   # 2) Wheels

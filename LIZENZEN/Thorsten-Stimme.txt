@@ -1,3 +1,5 @@
-Stundenansage: Stimme "Thorsten" (Thorsten-Voice, Thorsten Müller)
-Datensatz: CC0 1.0 (gemeinfrei), https://github.com/thorstenMueller/Thorsten-Voice
-Die WAV-Dateien in "ansagen/" wurden mit Piper TTS (rhasspy/piper, MIT) erzeugt.
+Stundenansage Deutsch: Piper-Stimme "de_DE-thorsten-medium"
+Aufnahmen: Thorsten-Voice (Thorsten Müller), CC0 1.0 (gemeinfrei), https://github.com/thorstenMueller/Thorsten-Voice
+Sprachmodell: weitertrainiert aus "nl_BE-rdh-medium" (Datensatz https://github.com/r-dh/dutch-vl-tts, CC0 1.0,
+von Grund auf trainiert). Quelle der Angaben: Modellkarten unter https://huggingface.co/rhasspy/piper-voices
+Die WAV-Dateien in "ansagen/" wurden mit Piper TTS (MIT) erzeugt und werden unter CC0 1.0 weitergegeben.

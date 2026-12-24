@@ -20,7 +20,7 @@ python3 -m PyInstaller --noconfirm --clean --windowed \
   $( [ -d LIZENZEN ] && echo --add-data LIZENZEN:LIZENZEN --add-data LICENSE:. --add-data DRITTANBIETER.md:. ) \
   --collect-all sounddevice \
   --hidden-import _sounddevice_data \
-  --exclude-module tkinter --exclude-module sqlite3 --exclude-module PySide6.QtNetwork \
+  --exclude-module tkinter --exclude-module sqlite3 --exclude-module numpy --exclude-module PySide6.QtNetwork \
   frn_client.py
 # Version in Info.plist eintragen
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" dist/FRN-Client.app/Contents/Info.plist || true

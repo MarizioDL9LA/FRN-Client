@@ -1,0 +1,14 @@
+Deutsche Stundenansage (stunde_00.wav ... stunde_23.wav)
+
+Stimme: Piper-Stimme "de_DE-thorsten-medium" (Thorsten-Voice, Thorsten Müller).
+- Aufnahmen (Datensatz): CC0 1.0, https://github.com/thorstenMueller/Thorsten-Voice
+- Sprachmodell: weitertrainiert aus dem Piper-Grundmodell "nl_BE-rdh-medium"
+  (eine flämische Stimme, Datensatz https://github.com/r-dh/dutch-vl-tts, CC0 1.0),
+  das von Grund auf trainiert wurde (laut Modellkarten der Piper-Stimmen,
+  https://huggingface.co/rhasspy/piper-voices).
+Erzeugt mit Piper TTS (MIT-Lizenz), auf 16 kHz umgerechnet und im Pegel angeglichen.
+Diese Aufnahmen werden ebenfalls unter CC0 1.0 (gemeinfrei) weitergegeben.
+
+Eigene Aufnahmen: gleichnamige WAV-Dateien (16 Bit) in den Ordner "ansagen" im
+Einstellungs-Ordner legen oder unter Einstellungen > Töne > "Eigene Ansagen" einen
+Ordner wählen; die gehen vor.
