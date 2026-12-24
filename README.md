@@ -28,6 +28,7 @@ Geschrieben in Python mit Qt (PySide6).
 - Eigener Status QRV/QRL/QRT steuert Hören und Senden, automatisch neu verbinden nach Abbruch
 - Signaltöne einzeln abschaltbar oder durch eigene WAV-Dateien ersetzbar
 - Modernes Aussehen mit mehreren dunklen und hellen Farbmodi (Standard: Türkisblau), Schriftgröße einstellbar, Pegelanzeige fürs Mikrofon mit Mikrofontest
+- Meldung beim Start, wenn es eine neue Version gibt (fragt nur die Versionsnummer bei GitHub ab, abschaltbar)
 - Oberfläche auf Deutsch, Englisch und Spanisch (User interface in English and Spanish)
 
 Eine ausführliche Bedienungsanleitung steht in [ANLEITUNG.md](ANLEITUNG.md).

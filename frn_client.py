@@ -82,8 +82,55 @@ STANDARD = {
     "eingabe_geraet": "", "ausgabe_geraet": "", "lautstaerke": "1",
     "sprechtaste_code": str(int(Qt.Key_Space)), "serverliste_offen": "1",
     "schriftgroesse": "13", "auto_verbinden": "0", "neu_verbinden": "1",
+    "update_pruefen": "1", "update_gemeldet": "",
 }
 STATUS_TEXT = {"0": "QRV", "1": "QRL", "2": "QRT"}
+
+# Update-Meldung: fragt das oeffentliche neueste Release auf GitHub ab (nur Versionsnummer, keine Daten von uns)
+UPDATE_API = "https://api.github.com/repos/MarizioDL9LA/FRN-Client/releases/latest"
+UPDATE_SEITE = "https://github.com/MarizioDL9LA/FRN-Client/releases/latest"
+
+
+def _versions_tupel(text):
+    teile = re.findall(r"\d+", text or "")
+    return tuple(int(t) for t in teile[:4])
+
+
+def _ssl_kontext():
+    """Zertifikate des Betriebssystems benutzen (das gepackte Python bringt keine eigenen mit)."""
+    import ssl
+    ctx = ssl.create_default_context()
+    if sys.platform == "darwin":
+        import subprocess
+        try:
+            pem = subprocess.run(["/usr/bin/security", "find-certificate", "-a", "-p",
+                                  "/System/Library/Keychains/SystemRootCertificates.keychain"],
+                                 capture_output=True, text=True, timeout=10).stdout
+            if pem:
+                ctx.load_verify_locations(cadata=pem)
+        except Exception:
+            pass
+    elif sys.platform.startswith("linux"):
+        for f in ("/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt",
+                  "/etc/ssl/ca-bundle.pem", "/etc/ssl/cert.pem"):
+            if os.path.exists(f):
+                try:
+                    ctx.load_verify_locations(cafile=f)
+                    break
+                except Exception:
+                    pass
+    return ctx
+
+
+def neueste_version():
+    """(Version, Seite) des neuesten Releases, oder Ausnahme bei Fehler."""
+    import json
+    import urllib.request
+    anfrage = urllib.request.Request(UPDATE_API, headers={"User-Agent": "FRN-Client",
+                                                          "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(anfrage, timeout=15, context=_ssl_kontext()) as antwort:
+        d = json.loads(antwort.read().decode("utf-8"))
+    return (d.get("tag_name") or "").lstrip("vV"), d.get("html_url") or UPDATE_SEITE
 
 # Statusfarben der Teilnehmer
 FARBE_DA = "#3ccf6e"        # gruen: da, kann hoeren und sprechen
@@ -649,10 +696,13 @@ class EinstellungenDialog(QDialog):
         self.auto_verbinden.setChecked(e.get("auto_verbinden", "0") == "1")
         self.neu_verbinden = QCheckBox("Nach Verbindungsabbruch automatisch neu verbinden")
         self.neu_verbinden.setChecked(e.get("neu_verbinden", "1") == "1")
+        self.update_pruefen = QCheckBox("Beim Start nach neuer Version suchen (fragt GitHub)")
+        self.update_pruefen.setChecked(e.get("update_pruefen", "1") == "1")
         form.addRow("Farbmodus:", self.farbe)
         form.addRow("Schriftgröße:", self.schrift)
         form.addRow("Verbindung:", self.auto_verbinden)
         form.addRow("", self.neu_verbinden)
+        form.addRow("Updates:", self.update_pruefen)
         self.sprache = QComboBox()
         for kurz, name in sprachen.SPRACHEN:
             self.sprache.addItem(name, kurz)
@@ -1014,6 +1064,7 @@ class EinstellungenDialog(QDialog):
                  schriftgroesse=str(self.schrift.value()),
                  auto_verbinden="1" if self.auto_verbinden.isChecked() else "0",
                  neu_verbinden="1" if self.neu_verbinden.isChecked() else "0",
+                 update_pruefen="1" if self.update_pruefen.isChecked() else "0",
                  **self._ton_werte(), **self._speicher_werte())
         profil_speichern(e, self._profil_aktiv)
         return e
@@ -1182,6 +1233,8 @@ class Hauptfenster(QMainWindow):
             QTimer.singleShot(300, self.einstellungen)
         elif self.e.get("auto_verbinden") == "1":
             QTimer.singleShot(500, self.verbinden)
+        if self.e.get("update_pruefen", "1") == "1":
+            QTimer.singleShot(5000, lambda: self._update_suchen(still=True))
 
     # ---------- Aufbau
     def _baue_oberflaeche(self):
@@ -1191,6 +1244,7 @@ class Hauptfenster(QMainWindow):
         menue.addSeparator()
         if sys.platform.startswith("linux") and os.path.exists("/usr/bin/apt-get"):
             menue.addAction("Update installieren …", self._linux_update)   # .deb waehlen, Passwort, fertig
+        menue.addAction("Nach neuer Version suchen …", lambda: self._update_suchen(still=False))
         menue.addAction("Über FRN-Client …", self._ueber)
         menue.addAction("Beenden", self.close)
         ansicht = self.menuBar().addMenu("Ansicht")
@@ -2046,6 +2100,8 @@ class Hauptfenster(QMainWindow):
                 if mini.pegel.format() != "Mic %v dB":
                     mini.pegel.setFormat("Mic %v dB")
                 pegel_setzen(mini.pegel, d)
+        elif art == "update":
+            self._update_ergebnis(*d)
         elif art == "pegel_netz":
             pegel_setzen(self.netz_pegel, d)
             self._netz_zeit = time.time()
@@ -2785,6 +2841,41 @@ class Hauptfenster(QMainWindow):
         else:
             fehler = bytes(self._update_prozess.readAllStandardError()).decode("utf-8", "replace").strip()
             QMessageBox.warning(self, PROGRAMMNAME, f"Update nicht installiert:\n{fehler[-600:] or code}")
+
+    def _update_suchen(self, still):
+        """Im Hintergrund das neueste Release erfragen; still = beim Start (nur melden, wenn neu)."""
+        def lauf():
+            try:
+                version, seite = neueste_version()
+                self.bruecke.ereignis.emit("update", (still, version, seite, ""))
+            except Exception as fehler:
+                self.bruecke.ereignis.emit("update", (still, "", UPDATE_SEITE, str(fehler)))
+        threading.Thread(target=lauf, daemon=True).start()
+
+    def _update_ergebnis(self, still, version, seite, fehler):
+        neu = bool(version) and _versions_tupel(version) > _versions_tupel(VERSION)
+        if still and (not neu or self.e.get("update_gemeldet") == version):
+            return                                     # beim Start: jede neue Version nur einmal melden
+        if not version:
+            QMessageBox.warning(self, PROGRAMMNAME, f"Keine Verbindung zu GitHub:\n{fehler[-300:]}")
+            return
+        if not neu:
+            QMessageBox.information(self, PROGRAMMNAME, f"Du hast die neueste Version ({VERSION}).")
+            return
+        self.e["update_gemeldet"] = version
+        speichere_einstellungen(self.e)
+        box = QMessageBox(QMessageBox.Information, PROGRAMMNAME,
+                          f"Neue Version {version} ist verfügbar (installiert: {VERSION}).", parent=self)
+        if sys.platform.startswith("linux") and os.path.exists("/usr/bin/apt-get"):
+            box.setInformativeText(T("Die neue .deb-Datei herunterladen und über Client › „Update installieren …“ einspielen."))
+        laden = box.addButton(T("Zur Download-Seite"), QMessageBox.AcceptRole)
+        box.addButton(T("Später"), QMessageBox.RejectRole)
+        laden.setMinimumWidth(QFontMetrics(laden.font()).horizontalAdvance(laden.text()) * 6 // 5 + 40)
+        box.exec()
+        if box.clickedButton() is laden:
+            from PySide6.QtGui import QDesktopServices
+            from PySide6.QtCore import QUrl
+            QDesktopServices.openUrl(QUrl(seite))
 
     def _ueber(self):
         QMessageBox.about(self, "Über FRN-Client",
