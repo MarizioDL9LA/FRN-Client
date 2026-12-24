@@ -82,7 +82,7 @@ STANDARD = {
     "eingabe_geraet": "", "ausgabe_geraet": "", "lautstaerke": "1",
     "sprechtaste_code": str(int(Qt.Key_Space)), "serverliste_offen": "1",
     "schriftgroesse": "13", "auto_verbinden": "0", "neu_verbinden": "1",
-    "update_pruefen": "1", "update_gemeldet": "",
+    "update_pruefen": "1",
 }
 STATUS_TEXT = {"0": "QRV", "1": "QRL", "2": "QRT"}
 
@@ -2854,16 +2854,14 @@ class Hauptfenster(QMainWindow):
 
     def _update_ergebnis(self, still, version, seite, fehler):
         neu = bool(version) and _versions_tupel(version) > _versions_tupel(VERSION)
-        if still and (not neu or self.e.get("update_gemeldet") == version):
-            return                                     # beim Start: jede neue Version nur einmal melden
+        if still and not neu:
+            return                                     # beim Start: nur melden, wenn es etwas Neues gibt
         if not version:
             QMessageBox.warning(self, PROGRAMMNAME, f"Keine Verbindung zu GitHub:\n{fehler[-300:]}")
             return
         if not neu:
             QMessageBox.information(self, PROGRAMMNAME, f"Du hast die neueste Version ({VERSION}).")
             return
-        self.e["update_gemeldet"] = version
-        speichere_einstellungen(self.e)
         box = QMessageBox(QMessageBox.Information, PROGRAMMNAME,
                           f"Neue Version {version} ist verfügbar (installiert: {VERSION}).", parent=self)
         if sys.platform.startswith("linux") and os.path.exists("/usr/bin/apt-get"):
