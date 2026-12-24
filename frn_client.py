@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.1.26"
+VERSION = "0.1.27"
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 
@@ -48,7 +48,7 @@ DATEN = _datenordner()
 
 from PySide6.QtCore import Qt, QEvent, QObject, QPoint, QRectF, QSize, Signal, QTimer  # noqa: E402
 from PySide6.QtGui import (QColor, QFont, QFontMetrics, QLinearGradient, QPainterPath, QIcon, QKeySequence, QPainter, QPen, QPixmap,  # noqa: E402
-                           QShortcut, QTextCursor)
+                           QAction, QShortcut, QTextCursor)
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
     QHeaderView, QLabel, QLineEdit, QMainWindow, QInputDialog, QCheckBox, QSpinBox, QGridLayout, QFileDialog, QMenu, QMessageBox,
@@ -123,14 +123,44 @@ def _ssl_kontext():
 
 
 def neueste_version():
-    """(Version, Seite) des neuesten Releases, oder Ausnahme bei Fehler."""
+    """(Version, Seite, Dateien) des neuesten Releases, oder Ausnahme bei Fehler.
+    Dateien = Liste (Name, Download-Adresse, SHA-256 laut GitHub)."""
     import json
     import urllib.request
     anfrage = urllib.request.Request(UPDATE_API, headers={"User-Agent": "FRN-Client",
                                                           "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(anfrage, timeout=15, context=_ssl_kontext()) as antwort:
         d = json.loads(antwort.read().decode("utf-8"))
-    return (d.get("tag_name") or "").lstrip("vV"), d.get("html_url") or UPDATE_SEITE
+    dateien = []
+    for a in d.get("assets") or []:
+        pruef = a.get("digest") or ""
+        dateien.append((a.get("name") or "", a.get("browser_download_url") or "",
+                        pruef[7:].lower() if pruef.startswith("sha256:") else ""))
+    return (d.get("tag_name") or "").lstrip("vV"), d.get("html_url") or UPDATE_SEITE, dateien
+
+
+def update_paket(version, dateien):
+    """Passende Datei fuer dieses System aus dem Release, oder None (dann nur Download-Seite)."""
+    import platform
+    maschine = platform.machine().lower()
+    mit_pruefsumme = [f for f in dateien if f[1].startswith("https://") and len(f[2]) == 64]
+    if sys.platform == "win32":
+        for f in mit_pruefsumme:
+            if f[0].endswith("-Windows.zip"):
+                return f
+    elif sys.platform == "darwin":
+        dmgs = [f for f in mit_pruefsumme if f[0].endswith(".dmg") and "macOS" in f[0] and "TEST" not in f[0].upper()]
+        if maschine not in ("arm64", "aarch64"):           # Intel: nur ein Paket, das Intel kann
+            dmgs = [f for f in dmgs if "Universal" in f[0] or "Intel" in f[0]]
+        dmgs.sort(key=lambda f: "Universal" not in f[0])
+        return dmgs[0] if dmgs else None
+    elif sys.platform.startswith("linux") and HIER.startswith("/opt/frn-client") \
+            and os.path.exists("/usr/bin/apt-get") and os.path.exists("/usr/bin/pkexec"):
+        arch = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}.get(maschine)
+        for f in mit_pruefsumme:
+            if arch and f[0] == f"frn-client_{version}_{arch}.deb":
+                return f
+    return None
 
 # Statusfarben der Teilnehmer
 FARBE_DA = "#3ccf6e"        # gruen: da, kann hoeren und sprechen
@@ -1232,7 +1262,8 @@ class Hauptfenster(QMainWindow):
         if not self.e["email"] or not self.e["rufzeichen"]:
             QTimer.singleShot(300, self.einstellungen)
         elif self.e.get("auto_verbinden") == "1":
-            QTimer.singleShot(500, self.verbinden)
+            # nach einem Neustart (Sprache) erst warten, bis der Server die alte Verbindung abgemeldet hat
+            QTimer.singleShot(6000 if os.environ.pop("FRN_NEUSTART", "") else 500, self.verbinden)
         if self.e.get("update_pruefen", "1") == "1":
             QTimer.singleShot(5000, lambda: self._update_suchen(still=True))
 
@@ -1260,6 +1291,22 @@ class Hauptfenster(QMainWindow):
         mini_a = ansicht.addAction("Mini-Ansicht (immer im Vordergrund)")
         mini_a.setShortcut(QKeySequence("Ctrl+M"))
         mini_a.triggered.connect(self.mini_an)
+        # Sprache: eigenes Menue, immer "Language" (auch wer die eingestellte Sprache nicht versteht, findet es)
+        kugel = "\U0001F310"
+        titel = "Language"
+        if QFontMetrics(self.menuBar().font()).inFontUcs4(ord(kugel)):
+            titel = kugel + " " + titel
+        self._sprach_aktionen = []
+        with sprachen.roh():                          # Titel und Namen nie uebersetzen
+            sprache_m = self.menuBar().addMenu(titel)
+            for kurz, name in sprachen.SPRACHEN:
+                a = QAction(name, self)
+                a.setData(kurz)
+                a.setCheckable(True)
+                a.setChecked(kurz == sprachen.SPRACHE)
+                a.triggered.connect(lambda _=False, k=kurz: self._sprache_waehlen(k))
+                sprache_m.addAction(a)
+                self._sprach_aktionen.append(a)
 
         oben = QHBoxLayout()
         self.server = QComboBox()
@@ -2102,6 +2149,12 @@ class Hauptfenster(QMainWindow):
                 pegel_setzen(mini.pegel, d)
         elif art == "update":
             self._update_ergebnis(*d)
+        elif art == "update_stand":
+            da, gesamt = d
+            if gesamt:
+                self._update_dlg.setValue(int(da * 100 / gesamt))
+        elif art == "update_geladen":
+            self._update_geladen(*d)
         elif art == "pegel_netz":
             pegel_setzen(self.netz_pegel, d)
             self._netz_zeit = time.time()
@@ -2819,13 +2872,17 @@ class Hauptfenster(QMainWindow):
             self.trennen(leise=True)
             self.verbinden()
 
-    def _linux_update(self):
+    def _linux_update(self, datei=None):
         """Neue .deb-Datei direkt installieren (Ubuntus App Center kann das nicht ueber eine alte Version)."""
         if self.client and self.client.lauf:
-            self.chat_hinweis("Einstellungen sind gesperrt, solange du verbunden bist. Bitte erst trennen.")
-            return
-        datei, _ = QFileDialog.getOpenFileName(self, "Neue Version wählen (frn-client_….deb)",
-                                               os.path.expanduser("~"), "Debian-Paket (frn-client_*.deb *.deb)")
+            if datei:
+                self.trennen()
+            else:
+                self.chat_hinweis("Einstellungen sind gesperrt, solange du verbunden bist. Bitte erst trennen.")
+                return
+        if not datei:
+            datei, _ = QFileDialog.getOpenFileName(self, "Neue Version wählen (frn-client_….deb)",
+                                                   os.path.expanduser("~"), "Debian-Paket (frn-client_*.deb *.deb)")
         if not datei:
             return
         from PySide6.QtCore import QProcess
@@ -2837,22 +2894,77 @@ class Hauptfenster(QMainWindow):
 
     def _linux_update_fertig(self, code, _status=None):
         if code == 0:
-            QMessageBox.information(self, PROGRAMMNAME, "Update installiert. Bitte das Programm neu starten.")
+            box = QMessageBox(QMessageBox.Information, PROGRAMMNAME, "Update installiert. Jetzt neu starten?", parent=self)
+            jetzt = box.addButton(T("Jetzt neu starten"), QMessageBox.AcceptRole)
+            box.addButton(T("Später"), QMessageBox.RejectRole)
+            box.exec()
+            if box.clickedButton() is jetzt:
+                self._neu_starten()
         else:
             fehler = bytes(self._update_prozess.readAllStandardError()).decode("utf-8", "replace").strip()
             QMessageBox.warning(self, PROGRAMMNAME, f"Update nicht installiert:\n{fehler[-600:] or code}")
+
+    def _sprache_waehlen(self, kurz):
+        for a in self._sprach_aktionen:
+            a.setChecked(a.data() == kurz)
+        if kurz == sprachen.SPRACHE and self.e.get("sprache", sprachen.SPRACHE) == kurz:
+            return
+        self.e["sprache"] = kurz
+        speichere_einstellungen(self.e)
+        if kurz == sprachen.SPRACHE:
+            return
+        text, jetzt, spaeter = {
+            "de": ("Die Sprache wird nach einem Neustart umgestellt. Jetzt neu starten?", "Jetzt neu starten", "Später"),
+            "en": ("The language changes after a restart. Restart now?", "Restart now", "Later"),
+            "es": ("El idioma cambia tras reiniciar. ¿Reiniciar ahora?", "Reiniciar ahora", "Más tarde")}[kurz]
+        with sprachen.roh():                           # schon in der neuen Sprache, nicht noch einmal uebersetzen
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Question)
+            box.setWindowTitle(PROGRAMMNAME)
+            box.setText(text)
+            ja = box.addButton(jetzt, QMessageBox.AcceptRole)
+            box.addButton(spaeter, QMessageBox.RejectRole)
+        ja.setMinimumWidth(QFontMetrics(ja.font()).horizontalAdvance(jetzt) * 6 // 5 + 40)
+        box.exec()
+        if box.clickedButton() is ja:
+            self._neu_starten()
+
+    def _neu_starten(self):
+        """Programm beenden und sofort wieder starten (gleicher Weg wie beim normalen Start)."""
+        from PySide6.QtCore import QProcess
+        oben = os.path.dirname(HIER)
+        if hasattr(sys, "_MEIPASS"):                                   # Mac (PyInstaller)
+            befehl, args = sys.executable, []
+        elif os.path.exists(os.path.join(oben, "FRN-Client.pyw")):     # Windows
+            befehl, args = sys.executable, [os.path.join(oben, "FRN-Client.pyw")]
+        elif os.path.exists(os.path.join(oben, "FRN-Client")) and sys.platform.startswith("linux"):
+            befehl, args = os.path.join(oben, "FRN-Client"), []         # Linux-Startskript
+        else:                                                          # aus dem Quelltext
+            befehl, args = sys.executable, [os.path.abspath(sys.argv[0])] + sys.argv[1:]
+        self.close()                                   # trennt sauber und speichert
+        umgebung = dict(os.environ, FRN_NEUSTART="1")
+        from PySide6.QtCore import QProcessEnvironment
+        pe = QProcessEnvironment()
+        for k, v in umgebung.items():
+            pe.insert(k, v)
+        p = QProcess()
+        p.setProgram(befehl)
+        p.setArguments(args)
+        p.setProcessEnvironment(pe)
+        p.startDetached()
+        QApplication.instance().quit()
 
     def _update_suchen(self, still):
         """Im Hintergrund das neueste Release erfragen; still = beim Start (nur melden, wenn neu)."""
         def lauf():
             try:
-                version, seite = neueste_version()
-                self.bruecke.ereignis.emit("update", (still, version, seite, ""))
+                version, seite, dateien = neueste_version()
+                self.bruecke.ereignis.emit("update", (still, version, seite, "", dateien))
             except Exception as fehler:
-                self.bruecke.ereignis.emit("update", (still, "", UPDATE_SEITE, str(fehler)))
+                self.bruecke.ereignis.emit("update", (still, "", UPDATE_SEITE, str(fehler), []))
         threading.Thread(target=lauf, daemon=True).start()
 
-    def _update_ergebnis(self, still, version, seite, fehler):
+    def _update_ergebnis(self, still, version, seite, fehler, dateien):
         neu = bool(version) and _versions_tupel(version) > _versions_tupel(VERSION)
         if still and not neu:
             return                                     # beim Start: nur melden, wenn es etwas Neues gibt
@@ -2862,18 +2974,143 @@ class Hauptfenster(QMainWindow):
         if not neu:
             QMessageBox.information(self, PROGRAMMNAME, f"Du hast die neueste Version ({VERSION}).")
             return
+        paket = update_paket(version, dateien)
         box = QMessageBox(QMessageBox.Information, PROGRAMMNAME,
                           f"Neue Version {version} ist verfügbar (installiert: {VERSION}).", parent=self)
-        if sys.platform.startswith("linux") and os.path.exists("/usr/bin/apt-get"):
+        installieren = None
+        if paket:
+            box.setInformativeText(T("„Installieren“ lädt die neue Version, prüft sie und installiert sie."))
+            installieren = box.addButton(T("Installieren"), QMessageBox.AcceptRole)
+            box.setDefaultButton(installieren)
+        elif sys.platform.startswith("linux") and os.path.exists("/usr/bin/apt-get"):
             box.setInformativeText(T("Die neue .deb-Datei herunterladen und über Client › „Update installieren …“ einspielen."))
-        laden = box.addButton(T("Zur Download-Seite"), QMessageBox.AcceptRole)
+        laden = box.addButton(T("Zur Download-Seite"), QMessageBox.ActionRole if paket else QMessageBox.AcceptRole)
         box.addButton(T("Später"), QMessageBox.RejectRole)
         laden.setMinimumWidth(QFontMetrics(laden.font()).horizontalAdvance(laden.text()) * 6 // 5 + 40)
         box.exec()
-        if box.clickedButton() is laden:
-            from PySide6.QtGui import QDesktopServices
-            from PySide6.QtCore import QUrl
-            QDesktopServices.openUrl(QUrl(seite))
+        if installieren is not None and box.clickedButton() is installieren:
+            self._update_laden(paket, seite)
+        elif box.clickedButton() is laden:
+            self._seite_oeffnen(seite)
+
+    def _seite_oeffnen(self, seite):
+        from PySide6.QtGui import QDesktopServices
+        from PySide6.QtCore import QUrl
+        QDesktopServices.openUrl(QUrl(seite))
+
+    def _update_laden(self, paket, seite):
+        """Neue Version im Hintergrund laden und die Pruefsumme von GitHub vergleichen."""
+        if self.client and self.client.lauf:
+            self.trennen()
+        from PySide6.QtWidgets import QProgressDialog
+        import tempfile
+        name, adresse, soll = paket
+        ordner = tempfile.mkdtemp(prefix="frn-update-")
+        ziel = os.path.join(ordner, name)
+        self._update_seite = seite
+        self._update_abbruch = False
+        dlg = QProgressDialog(f"{name} wird geladen …", T("Abbrechen"), 0, 100, self)
+        dlg.setWindowTitle(PROGRAMMNAME)
+        dlg.setMinimumDuration(0)
+        dlg.setAutoClose(False)
+        dlg.setAutoReset(False)
+        dlg.canceled.connect(lambda: setattr(self, "_update_abbruch", True))
+        dlg.show()
+        self._update_dlg = dlg
+
+        def lauf():
+            import hashlib
+            import urllib.request
+            try:
+                anfrage = urllib.request.Request(adresse, headers={"User-Agent": "FRN-Client"})
+                h = hashlib.sha256()
+                with urllib.request.urlopen(anfrage, timeout=30, context=_ssl_kontext()) as antwort, \
+                        open(ziel, "wb") as f:
+                    gesamt = int(antwort.headers.get("Content-Length") or 0)
+                    da = 0
+                    while True:
+                        if self._update_abbruch:
+                            raise RuntimeError("abgebrochen")
+                        block = antwort.read(256 * 1024)
+                        if not block:
+                            break
+                        f.write(block)
+                        h.update(block)
+                        da += len(block)
+                        self.bruecke.ereignis.emit("update_stand", (da, gesamt))
+                if h.hexdigest() != soll:
+                    os.remove(ziel)
+                    raise RuntimeError("Prüfsumme stimmt nicht")
+                self.bruecke.ereignis.emit("update_geladen", (ziel, ""))
+            except Exception as fehler:
+                self.bruecke.ereignis.emit("update_geladen", ("", str(fehler)))
+        threading.Thread(target=lauf, daemon=True).start()
+
+    def _update_geladen(self, pfad, fehler):
+        self._update_dlg.close()
+        if not pfad:
+            if fehler == "abgebrochen":
+                return
+            box = QMessageBox(QMessageBox.Warning, PROGRAMMNAME, f"Update konnte nicht geladen werden: {fehler}", parent=self)
+            seite = box.addButton(T("Zur Download-Seite"), QMessageBox.AcceptRole)
+            box.addButton(T("Schließen"), QMessageBox.RejectRole)
+            box.exec()
+            if box.clickedButton() is seite:
+                self._seite_oeffnen(self._update_seite)
+            return
+        try:
+            if sys.platform == "win32":
+                self._update_windows(pfad)
+            elif sys.platform == "darwin":
+                self._update_mac(pfad)
+            else:
+                self._linux_update(pfad)
+        except Exception as f:
+            QMessageBox.warning(self, PROGRAMMNAME, f"Update konnte nicht gestartet werden: {f}")
+            self._seite_oeffnen(self._update_seite)
+
+    def _update_windows(self, zip_pfad):
+        """Setup aus der ZIP holen, starten (Windows fragt nach Admin-Rechten) und das Programm beenden."""
+        import zipfile
+        with zipfile.ZipFile(zip_pfad) as z:
+            setup = [n for n in z.namelist() if n.lower().endswith("-setup.exe")]
+            if not setup:
+                raise RuntimeError("kein Setup in der ZIP-Datei")
+            z.extract(setup[0], os.path.dirname(zip_pfad))
+        os.startfile(os.path.join(os.path.dirname(zip_pfad), setup[0]))
+        self.close()
+        QApplication.instance().quit()
+
+    def _update_mac(self, dmg):
+        """Nach dem Beenden die App in Programme ersetzen und neu starten (eigenes kleines Skript)."""
+        import shlex
+        from PySide6.QtCore import QProcess
+        app = os.path.abspath(os.path.join(os.path.dirname(sys.executable), "..", ".."))
+        if not (hasattr(sys, "_MEIPASS") and app.endswith(".app") and os.access(os.path.dirname(app), os.W_OK)):
+            QProcess.startDetached("/usr/bin/open", [dmg])          # Ausweg: DMG oeffnen, von Hand ziehen
+            QMessageBox.information(self, PROGRAMMNAME,
+                                    "Bitte das Programm beenden und FRN-Client aus dem geöffneten Fenster "
+                                    "in „Programme“ ziehen (vorhandenes ersetzen).")
+            return
+        a, d = shlex.quote(app), shlex.quote(dmg)
+        skript = f"""
+while kill -0 {os.getpid()} 2>/dev/null; do sleep 0.5; done
+M=$(mktemp -d /tmp/frn-update.XXXXXX)
+if ! hdiutil attach -nobrowse -readonly -mountpoint "$M" {d} >/dev/null; then open {d}; exit 1; fi
+if [ -d "$M/FRN-Client.app" ] && rm -rf {a}.alt && mv {a} {a}.alt && ditto "$M/FRN-Client.app" {a}; then
+  rm -rf {a}.alt
+  hdiutil detach "$M" -quiet
+  xattr -dr com.apple.quarantine {a} 2>/dev/null
+  open {a}
+else
+  [ -d {a}.alt ] && [ ! -d {a} ] && mv {a}.alt {a}
+  hdiutil detach "$M" -quiet
+  open {d}
+fi
+"""
+        QProcess.startDetached("/bin/sh", ["-c", skript])
+        self.close()
+        QApplication.instance().quit()
 
     def _ueber(self):
         QMessageBox.about(self, "Über FRN-Client",

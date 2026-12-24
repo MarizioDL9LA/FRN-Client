@@ -296,6 +296,16 @@ _WOERTER = [
      "Buscar versión nueva al iniciar (consulta GitHub)"),
     ("Updates:", "Updates:", "Actualizaciones:"),
     ("Zur Download-Seite", "Open download page", "Ir a la página de descarga"),
+    ("Installieren", "Install", "Instalar"),
+    ("Schließen", "Close", "Cerrar"),
+    ("„Installieren“ lädt die neue Version, prüft sie und installiert sie.",
+     "“Install” downloads the new version, verifies it and installs it.",
+     "«Instalar» descarga la versión nueva, la comprueba y la instala."),
+    ("Jetzt neu starten", "Restart now", "Reiniciar ahora"),
+    ("Update installiert. Jetzt neu starten?", "Update installed. Restart now?", "Actualización instalada. ¿Reiniciar ahora?"),
+    ("Bitte das Programm beenden und FRN-Client aus dem geöffneten Fenster in „Programme“ ziehen (vorhandenes ersetzen).",
+     "Please quit the program and drag FRN-Client from the opened window into “Applications” (replace the existing one).",
+     "Cierra el programa y arrastra FRN-Client desde la ventana abierta a «Aplicaciones» (reemplaza el existente)."),
     ("Später", "Later", "Más tarde"),
     ("Die neue .deb-Datei herunterladen und über Client › „Update installieren …“ einspielen.",
      "Download the new .deb file and install it via Client › “Install update …”.",
@@ -376,6 +386,9 @@ _MUSTER = [
     ("Zuletzt: {}", "Last: {0}", "Último: {0}"),
     ("Neue Version {} ist verfügbar (installiert: {}).", "New version {0} is available (installed: {1}).",
      "Hay una versión nueva {0} (instalada: {1})."),
+    ("{} wird geladen …", "Downloading {0} …", "Descargando {0} …"),
+    ("Update konnte nicht geladen werden: {}", "Update could not be downloaded: {0}", "No se pudo descargar la actualización: {0}"),
+    ("Update konnte nicht gestartet werden: {}", "Update could not be started: {0}", "No se pudo iniciar la actualización: {0}"),
     ("Du hast die neueste Version ({}).", "You have the latest version ({0}).", "Tienes la versión más reciente ({0})."),
     ("Keine Verbindung zu GitHub:\n{}", "No connection to GitHub:\n{0}", "Sin conexión con GitHub:\n{0}"),
     ("Update wird installiert: {}", "Installing update: {0}", "Instalando actualización: {0}"),
@@ -484,9 +497,23 @@ def _laden(sprache):
         _muster.append((re.compile(rx, re.S), ueb[s - 1]))
 
 
+_ROH = 0      # > 0: gerade nichts uebersetzen (Text steht schon in der richtigen Sprache)
+
+
+class roh:
+    """with sprachen.roh(): ...  -> Texte darin werden nicht uebersetzt."""
+    def __enter__(self):
+        global _ROH
+        _ROH += 1
+
+    def __exit__(self, *a):
+        global _ROH
+        _ROH -= 1
+
+
 def T(text):
     """Text in die eingestellte Sprache uebersetzen (unbekannter Text bleibt)."""
-    if SPRACHE == "de" or not isinstance(text, str) or not text:
+    if SPRACHE == "de" or _ROH or not isinstance(text, str) or not text:
         return text
     t = _tabelle.get(text)
     if t is not None:
@@ -500,7 +527,7 @@ def T(text):
 
 def _wort(text):
     """Nur feste Woerter (fuer Auswahllisten, deren Text das Programm wieder liest)."""
-    if SPRACHE == "de" or not isinstance(text, str):
+    if SPRACHE == "de" or _ROH or not isinstance(text, str):
         return text
     return _tabelle.get(text, text)
 
