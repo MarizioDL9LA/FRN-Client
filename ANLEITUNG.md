@@ -14,8 +14,13 @@ Diese Anleitung beschreibt Version 0.1.26. Sie wurde nach bestem Wissen geschrie
 
 **macOS (nur Apple-Chip, M1 und neuer)**
 1. `FRN-Client-x.y.z-macOS.dmg` öffnen und „FRN-Client“ auf „Programme“ ziehen.
-2. Beim **ersten Start**: im Ordner Programme mit **Rechtsklick › Öffnen** starten und bestätigen (das Programm ist nicht bei Apple signiert).
-3. macOS fragt nach dem **Mikrofon**: erlauben, sonst kann man nicht sprechen.
+2. Beim **ersten Start** blockiert macOS das Programm, weil es nicht bei Apple signiert ist („FRN-Client“ kann nicht geöffnet werden). So gibt man es frei:
+   - Die Meldung mit **„Fertig“** schließen (nicht „In den Papierkorb legen“).
+   - **Systemeinstellungen › Datenschutz & Sicherheit** öffnen und ganz nach unten scrollen.
+   - Bei „FRN-Client wurde blockiert …“ auf **„Dennoch öffnen“** klicken, mit Mac-Passwort oder Touch ID bestätigen und noch einmal **„Dennoch öffnen“** wählen.
+   - Ab dann startet das Programm normal. Bei einer neuen Version oder nach einer Neuinstallation fragt macOS das noch einmal.
+   - Bei älteren macOS-Versionen reicht auch **Rechtsklick › Öffnen** im Ordner Programme.
+3. macOS fragt nach dem **Mikrofon**: erlauben, sonst kann man nicht sprechen. Wurde das abgelehnt: Systemeinstellungen › Datenschutz & Sicherheit › Mikrofon › „FRN-Client“ einschalten.
 
 **Linux: Debian, Ubuntu, Linux Mint, Raspberry Pi OS (empfohlen)**
 1. Das passende Paket herunterladen: `frn-client_x.y.z_amd64.deb` für normale PCs, `frn-client_x.y.z_arm64.deb` für ARM (z. B. Raspberry Pi mit 64-Bit-System oder eine Linux-VM auf einem Mac mit Apple-Chip).
