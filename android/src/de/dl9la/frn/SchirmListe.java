@@ -9,7 +9,7 @@ abstract class SchirmListe extends Schirm {
     static class Zeile {
         String titel, unter = "", wert = "";
         int punkt;                                   // farbiger Punkt links, 0 = keiner
-        boolean kopf, aktiv;
+        boolean kopf, aktiv, welt;                   // welt = Weltkugel links
         Runnable tun;
 
         Zeile(String titel, String wert, Runnable tun) {
@@ -25,6 +25,11 @@ abstract class SchirmListe extends Schirm {
 
         Zeile punkt(int farbe) {
             punkt = farbe;
+            return this;
+        }
+
+        Zeile welt() {
+            welt = true;
             return this;
         }
 
@@ -131,6 +136,11 @@ abstract class SchirmListe extends Schirm {
             float g = m.klein ? 4 : 6;
             m.kreis(x + g, mitte, g, z.punkt);
             x += 3.4f * g;
+        }
+        if (z.welt) {
+            float g = m.klein ? 15 : 20;
+            m.symbol(Maler.S_WELT, x + g / 2, mitte, g, f.akzent);
+            x += g + (m.klein ? 7 : 10);
         }
         if (!z.wert.isEmpty())
             ende -= m.text(z.wert, ende, mitte, m.klein ? 12 : 15, f.akzent, false, Maler.RECHTS, (r - l) * .55f) + 8;

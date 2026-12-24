@@ -34,7 +34,7 @@ import java.util.Map;
  * laeuft im Faden "arbeit".
  */
 final class Kern implements Frn.Hoerer {
-    static final String VERSION = "0.1.26";
+    static final String VERSION = "0.1.27";
     static final int WECHSEL_PAUSE = 3000;          // Mindestpause zwischen Abmelden und neuem Anmelden
     static final int SM_SPERRE = 8, SM_STUMM = 9, SM_ADMIN = 6, SM_ZUGRIFF = 7;
 

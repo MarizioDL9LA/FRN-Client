@@ -219,7 +219,7 @@ final class Maler {
         p.setColor(farbe);
     }
 
-    static final int S_MENUE = 0, S_ZURUECK = 1, S_CHAT = 2, S_RAUM = 3, S_MIKRO = 4, S_VOR = 5;
+    static final int S_MENUE = 0, S_ZURUECK = 1, S_CHAT = 2, S_RAUM = 3, S_MIKRO = 4, S_VOR = 5, S_WELT = 6;
 
     void symbol(int art, float x, float y, float g, int farbe) {
         float d = g / 11;
@@ -236,6 +236,13 @@ final class Maler {
                 w.lineTo(x + a * .3f, y + a * .65f);
                 c.drawPath(w, p);
                 break;
+            case S_WELT: {
+                float r = a * .88f;
+                c.drawCircle(x, y, r, p);
+                c.drawOval(new RectF(x - r * .45f, y - r, x + r * .45f, y + r), p);
+                c.drawLine(x - r, y, x + r, y, p);
+                break;
+            }
             case S_VOR:
                 w.moveTo(x - a * .3f, y - a * .55f);
                 w.lineTo(x + a * .25f, y);

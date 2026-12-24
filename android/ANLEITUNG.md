@@ -49,6 +49,10 @@ Wahlweise geht mit **Bildschirm an bei Empfang** das Display an, wenn jemand spr
 
 Laufen zwei Funk-Apps gleichzeitig, senden bei der PTT möglicherweise beide. Beende die andere vorher.
 
+## Sprache / Language / Idioma
+
+Menü › **Language** (mit der Weltkugel, zweiter Eintrag): Deutsch, English, Español. Der Eintrag heißt in jeder Sprache gleich. Beim ersten Start gilt die Sprache des Geräts.
+
 ## Neue Versionen
 
 Bei jedem Start fragt die App bei GitHub nach, ob es eine neue Version gibt, und bietet sie zum Laden und Installieren an. Übertragen werden dabei weder Rufzeichen noch Passwort oder Einstellungen. Android fragt vor dem Installieren immer noch einmal nach. Die Einstellungen bleiben erhalten.

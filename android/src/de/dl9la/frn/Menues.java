@@ -62,6 +62,7 @@ final class Menues {
                         verbindenOderTrennen();
                     }
                 }).punkt(k.verbunden() ? Farben.GRUEN : k.getrennt() ? Farben.GRAU : Farben.GELB));
+                l.add(spracheZeile());
                 l.add(z(Texte.t("Chat"), k.ungelesen > 0 ? k.ungelesen + Texte.t(" neu") : "", oeffne(new SchirmChat())));
                 l.add(z(Texte.t("Raum wechseln"), TASTE, oeffne(raeume())));
                 l.add(z(Texte.t("Serverliste"), TASTE, oeffne(serverliste())));
@@ -589,7 +590,7 @@ final class Menues {
                 l.add(z(Texte.t("Sprechtaste und Tasten"), TASTE, oeffne(tasten())));
                 l.add(z(Texte.t("Ton und Mikrofon"), TASTE, oeffne(ton())));
                 l.add(z(Texte.t("Farbmodus"), Texte.t(e.s("farbmodus")), oeffne(farbe())));
-                l.add(z(Texte.t("Sprache"), Texte.NAMEN[java.util.Arrays.asList(Texte.SPRACHEN).indexOf(Texte.sprache())], oeffne(sprache())));
+                l.add(spracheZeile());
                 if (!a.maler.klein) l.add(z(Texte.t("Schriftgröße"), e.zahl("groesse", 100) + " %", new Runnable() {
                     public void run() {
                         int g = e.zahl("groesse", 100);
@@ -608,8 +609,13 @@ final class Menues {
         };
     }
 
+    /** Heisst in jeder Sprache "Language", damit man sie auch findet, wenn man die eingestellte nicht versteht. */
+    private SchirmListe.Zeile spracheZeile() {
+        return z("Language", Texte.NAMEN[java.util.Arrays.asList(Texte.SPRACHEN).indexOf(Texte.sprache())], oeffne(sprache())).welt();
+    }
+
     private SchirmListe sprache() {
-        return new SchirmListe(Texte.t("Sprache")) {
+        return new SchirmListe("Language") {
             @Override void zeilen(List<Zeile> l) {
                 for (int i = 0; i < Texte.SPRACHEN.length; i++) {
                     final String s = Texte.SPRACHEN[i];

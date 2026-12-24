@@ -181,7 +181,6 @@ Konten¦Accounts¦Cuentas
 Sprechtaste und Tasten¦Talk key and keys¦PTT y teclas
 Ton und Mikrofon¦Sound and microphone¦Sonido y micrófono
 Farbmodus¦Colour scheme¦Esquema de color
-Sprache¦Language¦Idioma
 Schriftgröße¦Font size¦Tamaño de letra
 Beim Start verbinden¦Connect at start¦Conectar al iniciar
 Nach Abbruch neu verbinden¦Reconnect after loss¦Reconectar tras un corte
