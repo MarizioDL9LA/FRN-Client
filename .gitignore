@@ -27,3 +27,6 @@ bau-venv/
 *.keystore
 passwort*.txt
 signatur/
+# iPhone
+*.ipa
+xcuserdata/

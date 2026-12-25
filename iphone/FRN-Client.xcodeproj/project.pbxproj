@@ -1,0 +1,40 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		0000000000000000F1000000 /* projDebug */ = { isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 18.0; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; MARKETING_VERSION = 0.1.28; CURRENT_PROJECT_VERSION = 128; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; ALWAYS_SEARCH_USER_PATHS = NO; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; ONLY_ACTIVE_ARCH = YES; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; }; name = Debug; };
+		0000000000000000F1000001 /* projRelease */ = { isa = XCBuildConfiguration; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 18.0; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1; MARKETING_VERSION = 0.1.28; CURRENT_PROJECT_VERSION = 128; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; ALWAYS_SEARCH_USER_PATHS = NO; SWIFT_OPTIMIZATION_LEVEL = "-O"; ONLY_ACTIVE_ARCH = NO; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = NO; }; name = Release; };
+		0000000000000000F1000002 /* projL */ = { isa = XCConfigurationList; buildConfigurations = ( 0000000000000000F1000000, 0000000000000000F1000001, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		0000000000000000F1000003 /* appDebug */ = { isa = XCBuildConfiguration; buildSettings = { PRODUCT_NAME = "FRN-Client"; PRODUCT_BUNDLE_IDENTIFIER = de.dl9la.frn; INFOPLIST_FILE = Info.plist; GENERATE_INFOPLIST_FILE = NO; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; SWIFT_OBJC_BRIDGING_HEADER = App/FrnFang.h; CODE_SIGN_STYLE = Automatic; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; }; name = Debug; };
+		0000000000000000F1000004 /* appRelease */ = { isa = XCBuildConfiguration; buildSettings = { PRODUCT_NAME = "FRN-Client"; PRODUCT_BUNDLE_IDENTIFIER = de.dl9la.frn; INFOPLIST_FILE = Info.plist; GENERATE_INFOPLIST_FILE = NO; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; SWIFT_OBJC_BRIDGING_HEADER = App/FrnFang.h; CODE_SIGN_STYLE = Automatic; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; }; name = Release; };
+		0000000000000000F1000005 /* appL */ = { isa = XCConfigurationList; buildConfigurations = ( 0000000000000000F1000003, 0000000000000000F1000004, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		0000000000000000F1000006 /* uitDebug */ = { isa = XCBuildConfiguration; buildSettings = { PRODUCT_NAME = UITests; PRODUCT_BUNDLE_IDENTIFIER = de.dl9la.frn.uitests; GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = "FRN-Client"; CODE_SIGN_STYLE = Automatic; }; name = Debug; };
+		0000000000000000F1000007 /* uitRelease */ = { isa = XCBuildConfiguration; buildSettings = { PRODUCT_NAME = UITests; PRODUCT_BUNDLE_IDENTIFIER = de.dl9la.frn.uitests; GENERATE_INFOPLIST_FILE = YES; TEST_TARGET_NAME = "FRN-Client"; CODE_SIGN_STYLE = Automatic; }; name = Release; };
+		0000000000000000F1000008 /* uitL */ = { isa = XCConfigurationList; buildConfigurations = ( 0000000000000000F1000006, 0000000000000000F1000007, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		0000000000000000F1000009 /* AppG */ = { isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
+		0000000000000000F100000A /* UIG */ = { isa = PBXFileSystemSynchronizedRootGroup; path = UITests; sourceTree = "<group>"; };
+		0000000000000000F100000B /* fansagen */ = { isa = PBXFileReference; lastKnownFileType = folder; name = ansagen; path = ../ansagen; sourceTree = "<group>"; };
+		0000000000000000F100000C /* bansagen */ = { isa = PBXBuildFile; fileRef = 0000000000000000F100000B; };
+		0000000000000000F100000D /* ftexte.txt */ = { isa = PBXFileReference; lastKnownFileType = text; name = texte.txt; path = ../android/assets/texte.txt; sourceTree = "<group>"; };
+		0000000000000000F100000E /* btexte.txt */ = { isa = PBXBuildFile; fileRef = 0000000000000000F100000D; };
+		0000000000000000F100000F /* fGPL-3.txt */ = { isa = PBXFileReference; lastKnownFileType = text; name = "GPL-3.txt"; path = "../android/assets/GPL-3.txt"; sourceTree = "<group>"; };
+		0000000000000000F1000010 /* bGPL-3.txt */ = { isa = PBXBuildFile; fileRef = 0000000000000000F100000F; };
+		0000000000000000F1000011 /* plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		0000000000000000F1000012 /* prodA */ = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "FRN-Client.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		0000000000000000F1000013 /* prodT */ = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0000000000000000F1000014 /* Prod */ = { isa = PBXGroup; children = ( 0000000000000000F1000012, 0000000000000000F1000013, ); name = Products; sourceTree = "<group>"; };
+		0000000000000000F1000015 /* main */ = { isa = PBXGroup; children = ( 0000000000000000F1000009, 0000000000000000F100000A, 0000000000000000F1000011, 0000000000000000F100000B, 0000000000000000F100000D, 0000000000000000F100000F, 0000000000000000F1000014, ); sourceTree = "<group>"; };
+		0000000000000000F1000016 /* srcA */ = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (  ); runOnlyForDeploymentPostprocessing = 0; };
+		0000000000000000F1000017 /* resA */ = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = ( 0000000000000000F100000C, 0000000000000000F100000E, 0000000000000000F1000010, ); runOnlyForDeploymentPostprocessing = 0; };
+		0000000000000000F1000018 /* srcT */ = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (  ); runOnlyForDeploymentPostprocessing = 0; };
+		0000000000000000F1000019 /* resT */ = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (  ); runOnlyForDeploymentPostprocessing = 0; };
+		0000000000000000F100001A /* tApp */ = { isa = PBXNativeTarget; buildConfigurationList = 0000000000000000F1000005; buildPhases = ( 0000000000000000F1000016, 0000000000000000F1000017, ); buildRules = (  ); dependencies = (  ); fileSystemSynchronizedGroups = ( 0000000000000000F1000009, ); name = "FRN-Client"; productName = "FRN-Client"; productReference = 0000000000000000F1000012; productType = "com.apple.product-type.application"; };
+		0000000000000000F100001C /* prox */ = { isa = PBXContainerItemProxy; containerPortal = 0000000000000000F100001B; proxyType = 1; remoteGlobalIDString = 0000000000000000F100001A; remoteInfo = "FRN-Client"; };
+		0000000000000000F100001D /* dep */ = { isa = PBXTargetDependency; target = 0000000000000000F100001A; targetProxy = 0000000000000000F100001C; };
+		0000000000000000F100001E /* tUI */ = { isa = PBXNativeTarget; buildConfigurationList = 0000000000000000F1000008; buildPhases = ( 0000000000000000F1000018, 0000000000000000F1000019, ); buildRules = (  ); dependencies = ( 0000000000000000F100001D, ); fileSystemSynchronizedGroups = ( 0000000000000000F100000A, ); name = UITests; productName = UITests; productReference = 0000000000000000F1000013; productType = "com.apple.product-type.bundle.ui-testing"; };
+		0000000000000000F100001B /* P */ = { isa = PBXProject; attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2600; TargetAttributes = { 0000000000000000F100001E = { TestTargetID = 0000000000000000F100001A; }; }; }; buildConfigurationList = 0000000000000000F1000002; developmentRegion = de; hasScannedForEncodings = 0; knownRegions = ( de, Base, ); mainGroup = 0000000000000000F1000015; productRefGroup = 0000000000000000F1000014; projectDirPath = ""; projectRoot = ""; targets = ( 0000000000000000F100001A, 0000000000000000F100001E, ); };
+	};
+	rootObject = 0000000000000000F100001B;
+}

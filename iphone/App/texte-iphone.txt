@@ -1,0 +1,12 @@
+Aktionstaste¦Action button¦Botón de acción
+Auf dem Sperrbildschirm und am Kopfhörer startet die Wiedergabetaste das Senden, noch einmal beendet es. Vor und Zurück wechseln den Raum.¦On the lock screen and on headphones, the play button starts transmitting; press it again to stop. Next and previous change the room.¦En la pantalla de bloqueo y en los auriculares, el botón de reproducir empieza a transmitir; púlsalo otra vez para terminar. Siguiente y anterior cambian de sala.
+Bildschirm immer an¦Keep screen on¦Pantalla siempre encendida
+Bluetooth-Mikrofon benutzen¦Use Bluetooth microphone¦Usar micrófono Bluetooth
+Die Taste links oben am iPhone kann auch senden: iPhone-Einstellungen > Aktionstaste > Kurzbefehl > „Sprechen“ vom FRN-Client wählen. Einmal drücken startet, noch einmal beendet.¦The button at the top left of the iPhone can transmit too: iPhone Settings > Action Button > Shortcut > choose “Sprechen” from FRN-Client. Press once to start, again to stop.¦El botón superior izquierdo del iPhone también puede transmitir: Ajustes > Botón de acción > Atajo > elige «Sprechen» de FRN-Client. Pulsa una vez para empezar y otra para terminar.
+Empfang lauter¦Boost received audio¦Aumentar volumen de recepción
+FRN-Client für iPhone, Version¦FRN-Client for iPhone, version¦FRN-Client para iPhone, versión
+Halten …¦Keep holding …¦Mantén pulsado …
+Keine Internetverbindung¦No internet connection¦Sin conexión a Internet
+Lade die neue Version von der Download-Seite und öffne sie mit AltStore. Deine Einstellungen bleiben erhalten.¦Get the new version from the download page and open it with AltStore. Your settings are kept.¦Descarga la nueva versión de la página de descargas y ábrela con AltStore. Tus ajustes se conservan.
+Speichern¦Save¦Guardar
+Sperrbildschirm und Kopfhörer¦Lock screen and headphones¦Pantalla de bloqueo y auriculares
