@@ -60,17 +60,20 @@ def wav_dateien(ordner):
 class Toene:
     def __init__(self, einstellungen):
         self.e = einstellungen
+        self.stumm = lambda: False        # vom Hauptfenster gesetzt: True bei QRT = voellige Stille
         self.q = queue.Queue()
         threading.Thread(target=self._lauf, daemon=True).start()
 
     def spiele(self, art, erzwingen=False):
-        if not erzwingen and self.e.get(f"ton_{art}_an", "1") != "1":
+        if self.stumm() or (not erzwingen and self.e.get(f"ton_{art}_an", "1") != "1"):
             return
-        self.q.put(art)
+        self.q.put((art, erzwingen))
 
     def spiele_datei(self, pfad):
         """Beliebige WAV abspielen (z.B. Stundenansage), gleiche Lautstaerke wie die Toene."""
-        self.q.put(("datei", pfad))
+        if self.stumm():
+            return
+        self.q.put((("datei", pfad), False))
 
     def _daten(self, art):
         if isinstance(art, tuple):
@@ -87,7 +90,9 @@ class Toene:
 
     def _lauf(self):
         while True:
-            art = self.q.get()
+            art, erzwingen = self.q.get()
+            if self.stumm():
+                continue
             try:
                 import sounddevice as sd
                 pcm, rate, kanaele = self._daten(art)
@@ -111,7 +116,12 @@ class Toene:
                     s = Aus(samplerate=rate, channels=kanaele, dtype="int16", device=geraet)
                     return s, pcm, rate
                 s, pcm, rate = ton_ausgabe._mit_ersatz(oeffnen, geraet)
+                pcm += struct.pack("<h", 0) * kanaele * int(rate * 0.05)
+                block = 2 * kanaele * (rate // 20)           # 50 ms, damit QRT sofort abbricht
                 with s:                                    # startet den Strom
-                    s.write(pcm + struct.pack("<h", 0) * kanaele * int(rate * 0.05))
+                    for i in range(0, len(pcm), block):
+                        if self.stumm():
+                            break
+                        s.write(pcm[i:i + block])
             except Exception:
                 pass

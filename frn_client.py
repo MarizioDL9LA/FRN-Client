@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.1.28"
+VERSION = "0.1.29"
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 
@@ -1263,6 +1263,8 @@ class Hauptfenster(QMainWindow):
         self.sprecher = None
         self.letztes_paket = 0.0
         self.toene = toene.Toene(self.e)
+        self._qrt = False
+        self.toene.stumm = lambda: self._qrt         # QRT: keine Toene, nichts (auch Speicher-Quittung)
         self._absichtlich_getrennt = True
         self._erste_liste = False
         self._baue_oberflaeche()
@@ -2828,6 +2830,8 @@ class Hauptfenster(QMainWindow):
 
     def _status_geaendert(self, index):
         """QRV = hören und senden, QRL = nur hören, QRT = weder hören noch senden."""
+        self._qrt = index == 2
+        self._hoeren = index != 2
         if self.client and self.client.lauf:
             self.client.status(index)          # 0 = QRV, 1 = QRL, 2 = QRT
         if index != 0 and self.ton and self.ton.senden_aktiv:
