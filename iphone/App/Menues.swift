@@ -15,16 +15,35 @@ struct BlattView: View {
                 case .raeume: RaeumeView(f: f, zu: zu)
                 case .status: StatusView(f: f, zu: zu)
                 case .zugang: ZugangView(f: f)
-                case .chat: ChatView(f: f)
+                case .chat: ChatView(f: f).fertigKnopf()
                 }
             }
             .farbig(f)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(Texte.t("Fertig"), action: zu).accessibilityIdentifier("fertig") } }
         }
+        .environment(\.blattZu, zu)
         .farbig(f)
         .presentationDetents(blatt == .status ? [.medium] : [.large])
     }
+}
+
+extension EnvironmentValues {
+    /// Schliesst das ganze Blatt, auch von einer Unterseite aus.
+    @Entry var blattZu: (() -> Void)?
+}
+
+private struct FertigKnopf: ViewModifier {
+    @Environment(\.blattZu) private var zu
+
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if let zu { ToolbarItem(placement: .confirmationAction) { Button(Texte.t("Fertig"), action: zu).accessibilityIdentifier("fertig") } }
+        }
+    }
+}
+
+extension View {
+    func fertigKnopf() -> some View { modifier(FertigKnopf()) }
 }
 
 /// Eine Liste in den Farben des gewaehlten Farbmodus.
@@ -38,6 +57,7 @@ struct Liste<C: View>: View {
             .farbig(f)
             .navigationTitle(titel)
             .navigationBarTitleDisplayMode(.inline)
+            .fertigKnopf()
     }
 }
 
@@ -387,7 +407,7 @@ struct PersonView: View {
                 info(Texte.t("Beschreibung"), t["DS"])
             }
         }
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(Texte.t("Fertig")) { zurueck() } } }
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button(Texte.t("Fertig")) { zurueck() }.accessibilityIdentifier("fertig") } }
         .alert(frage?.titel ?? "", isPresented: Binding(get: { frage != nil }, set: { if !$0 { frage = nil } })) {
             if frage?.mitGrund == true { TextField(Texte.t("Grund (darf leer sein)"), text: $grund) }
             if let x = frage { Button(Texte.t("Ja"), role: .destructive) { k.verwalte(x.befehl, id, name, x.was, x.mitGrund ? grund : "") } }
@@ -739,6 +759,7 @@ struct MikroView: View {
         }
         .farbig(f)
         .navigationTitle(Texte.t("Mikrofon testen"))
+        .fertigKnopf()
         .onAppear { k.ton.testAn() }
         .onDisappear { k.ton.testAus() }
     }
@@ -823,5 +844,6 @@ private struct TextView: View {
         ScrollView { Text(Funk.datei(datei)).font(.footnote).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(16) }
             .farbig(f)
             .navigationTitle(titel)
+            .fertigKnopf()
     }
 }

@@ -5,17 +5,12 @@ on:
     paths: ["iphone/**", "android/assets/texte.txt", ".github/workflows/iphone.yml"]
   workflow_dispatch:
 
-
 permissions:
   contents: read
 
 jobs:
   bau:
-    strategy:                       # Apple-Chip-Rechner sind bei GitHub oft knapp, dann ist der mit Intel schneller da
-      fail-fast: false
-      matrix:
-        mac: [macos-26, macos-26-intel]
-    runs-on: ${{ matrix.mac }}
+    runs-on: macos-26-intel       # die Rechner mit Apple-Chip sind bei GitHub oft stundenlang belegt
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -29,7 +24,7 @@ jobs:
           cd /tmp/ipa && zip -qry "FRN-Client-$V-iPhone.ipa" Payload && ls -la && find Payload -maxdepth 2 && plutil -p Payload/FRN-Client.app/Info.plist
       - uses: actions/upload-artifact@v5
         with:
-          name: iPhone-${{ matrix.mac }}
+          name: iPhone
           path: /tmp/ipa/*.ipa
 
   start:                            # schneller Blick: startet die App, verbindet sie, stuerzt sie nicht ab?
@@ -61,11 +56,7 @@ jobs:
           path: /tmp/start-bilder
 
   test:
-    strategy:                       # Apple-Chip-Rechner sind bei GitHub oft knapp, dann ist der mit Intel schneller da
-      fail-fast: false
-      matrix:
-        mac: [macos-26, macos-26-intel]
-    runs-on: ${{ matrix.mac }}
+    runs-on: macos-26-intel       # die Rechner mit Apple-Chip sind bei GitHub oft stundenlang belegt
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -84,5 +75,5 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: Bilder-${{ matrix.mac }}
+          name: Bilder
           path: /tmp/bilder

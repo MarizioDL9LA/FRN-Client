@@ -19,16 +19,29 @@ final class BedienTest: XCTestCase {
         // UserDefaults nimmt Startargumente an, sie gehen den gespeicherten Werten vor
         app.launchArguments = ["-server", "127.0.0.1", "-port", "21024", "-raum", "Test", "-rufzeichen", "TE1ST", "-name", "Max", "-email", "t@example.org",
                                "-passwort", "GUT", "-stadt", "Bonn", "-stadtteil", "Süd", "-sysman", "127.0.0.1:21025", "-sprache", "de", "-pruefton", "1"]
-        addUIInterruptionMonitor(withDescription: "Mikrofon") { a in
-            for t in ["Allow", "Erlauben", "OK"] where a.buttons[t].exists { a.buttons[t].tap(); return true }
-            return false
-        }
+    }
+
+    private func starte() {
+        app.launch()
+        let frage = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
+        if frage.waitForExistence(timeout: 6) { frage.tap() }
+    }
+
+    private func passwort(_ p: String) { app.launchArguments = app.launchArguments.map { $0 == "GUT" ? p : $0 } }
+
+    private func menue(_ seite: String) {
+        app.buttons["menue"].tap()
+        let z = text(seite)
+        da(z)
+        if !z.isHittable { app.swipeUp() }
+        z.tap()
+        da(app.navigationBars[seite])
+        bild("7-" + seite)
+        app.buttons["fertig"].tap()
     }
 
     func testFunkbetrieb() {
-        app.launch()
-        let frage = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Allow"]
-        if frage.waitForExistence(timeout: 4) { frage.tap() }
+        starte()
         da(text("PARROT, Echo"), 15)
         bild("1-Verbunden")
         app.descendants(matching: .any)["sprechen"].firstMatch.press(forDuration: 2.5)
@@ -65,14 +78,7 @@ final class BedienTest: XCTestCase {
         da(anzeige)
         XCTAssertEqual(anzeige.label, "Berghütte")
         for seite in ["Zugangsdaten", "Konten", "Sprechtaste", "Ton und Mikrofon", "Einstellungen", "Ereignisse", "Über diese App", "Speicherplätze"] {
-            app.buttons["menue"].tap()
-            let z = text(seite)
-            da(z)
-            if !z.isHittable { app.swipeUp() }
-            z.tap()
-            da(app.navigationBars[seite])
-            bild("7-" + seite)
-            app.buttons["fertig"].tap()
+            menue(seite)
         }
         app.buttons["verbinden"].tap()
         da(text("Nicht verbunden"))
@@ -80,9 +86,42 @@ final class BedienTest: XCTestCase {
     }
 
     func testFalschesPasswort() {
-        app.launchArguments = app.launchArguments.map { $0 == "GUT" ? "FALSCH" : $0 } + ["-farbmodus", "Hell"]
-        app.launch()
-        da(app.alerts["Anmeldung nicht möglich"], 15)
+        passwort("FALSCH")
+        app.launchArguments += ["-farbmodus", "Hell"]
+        starte()
+        let meldung = app.alerts["Anmeldung nicht möglich"]
+        da(meldung, 15)
         bild("9-Falsches Passwort")
+        meldung.buttons["OK"].tap()
+        XCTAssertTrue(meldung.waitForNonExistence(timeout: 5))
+        da(text("Nicht verbunden"))
+    }
+
+    func testVerwaltung() {
+        passwort("CHEF")
+        starte()
+        da(text("WALDFEE, Petra"), 15)
+        menue("Verwaltung")
+        text("WALDFEE, Petra").tap()
+        da(app.navigationBars["WALDFEE, Petra"])
+        bild("10-Person")
+        app.buttons["fertig"].tap()
+        app.buttons["status"].tap()
+        da(app.navigationBars["Status"])
+        bild("11-Status")
+        text("QRL").tap()
+        XCTAssertTrue(app.navigationBars["Status"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["status"].label, "QRL")
+    }
+
+    /// Ganz neu, ohne Zugangsdaten und auf Englisch: Die Seite fuer die Zugangsdaten muss von selbst aufgehen.
+    func testErsterStart() {
+        app.launchArguments = ["-sprache", "en", "-rufzeichen", "", "-name", "", "-email", "", "-passwort", "", "-stadt", ""]
+        starte()
+        da(app.buttons["fertig"], 10)
+        bild("12-Erster Start")
+        app.buttons["fertig"].tap()
+        da(app.buttons["verbinden"])
+        bild("13-Englisch")
     }
 }

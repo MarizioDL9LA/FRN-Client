@@ -44,8 +44,11 @@ enum Funk {
         kern.wiederVorne()
         if gestartet { return }
         gestartet = true
-        AVAudioApplication.requestRecordPermission { _ in DispatchQueue.main.async { kern.neu() } }
-        if kern.einst.an("auto_verbinden") && kern.einst.zugangKomplett { kern.verbinde(kern.einst.ziel) }
+        // Erst die Frage von iOS beantworten lassen, sie wuerde sonst eigene Meldungen verdecken
+        AVAudioApplication.requestRecordPermission { _ in DispatchQueue.main.async {
+            kern.neu()
+            if kern.getrennt && kern.einst.an("auto_verbinden") && kern.einst.zugangKomplett { kern.verbinde(kern.einst.ziel) }
+        } }
         Update.beimStart(kern)
     }
 
