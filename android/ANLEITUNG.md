@@ -61,9 +61,17 @@ Wurde die App doch beendet, zeigt sie beim nächsten Öffnen den Grund an.
 
 Passwörter schreibt die App immer in Großbuchstaben, anders nimmt der Server sie nicht an.
 
+## Status
+
+- **QRV (grün):** hören und sprechen.
+- **QRL (gelb):** nur hören.
+- **QRT (grau):** völlige Stille, kein Empfang, keine Signaltöne, keine Stundenansage.
+
 ## App beenden
 
 Menü › **App beenden**, oder in der Meldung oben in der Statusleiste **App beenden**, oder in der App-Übersicht wegwischen. Danach bleibt sie aus, auch Drehknopf und PTT wecken sie nicht mehr. Beim nächsten Öffnen verbindet sie sich wieder von selbst (abschaltbar: Einstellungen › **Beim Start verbinden**).
+
+Geht sie direkt nach dem Beenden von allein wieder auf, schließt sie sich sofort wieder. Unter Menü › **Ereignisse** › **Wodurch geöffnet?** steht, welches Programm die App die letzten zehn Male geöffnet hat.
 
 ## Sprache / Language / Idioma
 

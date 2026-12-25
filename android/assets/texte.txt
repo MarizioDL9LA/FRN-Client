@@ -402,3 +402,9 @@ Wenn 1 bis 3 nicht helfen: nur schwarz oder immer an¦If 1 to 3 do not help: onl
 App geöffnet von ¦App opened by ¦App abierta por 
 Anmeldung abgelehnt¦Login rejected¦Acceso rechazado
 Du bist jetzt im Raum „Zelle“, der geht ohne Passwort. Prüfe deine Zugangsdaten und verbinde dich dann neu.¦You are now in the room “Zelle”, which needs no password. Check your login data and then connect again.¦Ahora estás en la sala «Zelle», que no necesita contraseña. Revisa tus datos de acceso y vuelve a conectar.
+App wurde geöffnet¦App was opened¦La app se ha abierto
+Du hattest die App beendet. Geöffnet hat sie jetzt: ¦You had quit the app. It was now opened by: ¦Habías cerrado la app. Ahora la ha abierto: 
+Wodurch geöffnet?¦Opened by what?¦¿Quién la abrió?
+nach dem Beenden¦after quitting¦después de cerrarla
+Sekunden nach dem Beenden: ¦Seconds after quitting: ¦Segundos después de cerrarla: 
+, gleich wieder geschlossen¦, closed again at once¦, cerrada de nuevo enseguida

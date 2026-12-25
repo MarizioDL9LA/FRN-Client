@@ -64,6 +64,29 @@ final class Ton {
         puffer.add(dekoder.dekodiere(gsm));
     }
 
+    private volatile boolean stumm;
+    private volatile AudioTrack empfang;
+    static final java.util.Set<AudioTrack> signale = new java.util.HashSet<AudioTrack>();
+    private static int ruhe;                        // zaehlt hoch, wenn alle begonnenen Signale verstummen sollen
+    static volatile int begonnen;                   // Signaltoene und Empfangspakete, fuer die Pruefungen
+
+    /** Ein: sofort still, auch mitten in einem Durchgang oder Signalton. */
+    void stumm(boolean an) {
+        stumm = an;
+        AudioTrack t = empfang;
+        try {
+            if (t != null) t.setVolume(an ? 0 : 1);
+        } catch (IllegalStateException e) {
+            // gerade zu Ende
+        }
+        if (!an) return;
+        puffer.clear();
+        synchronized (signale) {
+            ruhe++;
+            for (AudioTrack s : signale) s.setVolume(0);
+        }
+    }
+
     void leeren() {
         puffer.clear();
     }
@@ -71,6 +94,10 @@ final class Ton {
     private void durchgangAbspielen() throws InterruptedException {
         short[] p = puffer.take();
         warteAuf(VORLAUF - 1, 700);                         // etwas Vorrat gegen Ruckeln im Netz
+        if (stumm) {
+            puffer.clear();
+            return;
+        }
         int klein = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
         AudioTrack t = new AudioTrack(
                 new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -79,11 +106,13 @@ final class Ton {
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
                 Math.max(klein, 6400), AudioTrack.MODE_STREAM, AudioManager.AUDIO_SESSION_ID_GENERATE);
         try {
+            empfang = t;
             t.play();
             int n = 0, loch = 0;
-            while (p != null) {
+            while (p != null && !stumm) {
                 n++;
                 pegelRx = pegel(p);
+                begonnen++;
                 t.write(p, 0, p.length);
                 long warte = System.nanoTime();
                 p = puffer.poll(1300, TimeUnit.MILLISECONDS);
@@ -92,11 +121,17 @@ final class Ton {
                     warteAuf(1, 250);
                 }
             }
+            if (stumm) {
+                t.pause();
+                puffer.clear();
+                return;
+            }
             t.stop();                                       // spielt den Rest noch aus
             if (n < 3) Thread.sleep(500);                   // ganz kurze Durchgaenge starten erst jetzt
             if (loch > 0 && luecken != null) luecken.gemeldet(loch);
         } finally {
             pegelRx = -60;
+            empfang = null;
             t.release();
         }
     }
@@ -257,6 +292,10 @@ final class Ton {
 
     /** Signalton aus Paaren (Hz, ms); Hz 0 = Pause. Wartet nicht auf das Ende. */
     static void signal(final float laut, final int... muster) {
+        final int nr;
+        synchronized (signale) {
+            nr = ruhe;
+        }
         new Thread(new Runnable() {
             public void run() {
                 try {
@@ -279,9 +318,17 @@ final class Ton {
                             a.length * 2, AudioTrack.MODE_STATIC, AudioManager.AUDIO_SESSION_ID_GENERATE);
                     try {
                         t.write(a, 0, a.length);
+                        synchronized (signale) {
+                            if (nr != ruhe) return;         // inzwischen auf Grau geschaltet
+                            signale.add(t);
+                            begonnen++;
+                        }
                         t.play();
                         Thread.sleep(a.length / 16 + 200);
                     } finally {
+                        synchronized (signale) {
+                            signale.remove(t);
+                        }
                         t.release();
                     }
                 } catch (Exception ignoriert) {

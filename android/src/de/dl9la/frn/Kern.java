@@ -38,7 +38,7 @@ final class Kern implements Frn.Hoerer {
     /** Raum ohne Passwort auf dem Startserver, wenn der die Anmeldung ablehnt. */
     static String zelleServer = STARTSERVER;
     static final String ZELLE = "Zelle";
-    static final String VERSION = "0.1.28";
+    static final String VERSION = "0.1.29";
     static final int WECHSEL_PAUSE = 3000;          // Mindestpause zwischen Abmelden und neuem Anmelden
     static final int SM_SPERRE = 8, SM_STUMM = 9, SM_ADMIN = 6, SM_ZUGRIFF = 7;
 
@@ -133,6 +133,7 @@ final class Kern implements Frn.Hoerer {
                 bildschirmAus();
             }
         }, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+        ton.stumm(stumm());
         beendet = Wache.beendet(ctx, einst);
         if (beendet != null) ereignis(Texte.t("App wurde beendet: ") + beendet);
         absturzMerken();
@@ -193,10 +194,15 @@ final class Kern implements Frn.Hoerer {
 
     /** Signalton zu einem Ereignis, wenn er eingeschaltet ist. Waehrend des Sendens nur die dafuer gedachten. */
     boolean signal(String art) {
-        if (!einst.an("toene") || "0".equals(einst.s("ton." + art))) return false;
+        if (stumm() || !einst.an("toene") || "0".equals(einst.s("ton." + art))) return false;
         if (fragt && !art.equals("quittung") && !art.equals("sendezeit") && !art.equals("abgelehnt")) return false;
         spiele(art);
         return true;
+    }
+
+    /** Grau (QRT): kein Ton, nichts. Alles, was von selbst klingt, muss hier fragen. Nur das Probehoeren darf immer. */
+    boolean stumm() {
+        return status() == 2;
     }
 
     /** Eigene Datei toene/<art>.wav im App-Ordner, sonst der eingebaute Ton. */
@@ -264,6 +270,46 @@ final class Kern implements Frn.Hoerer {
         einst.sofort("zu", "1");
         trenne();
         if (beobachter != null) beobachter.schliessen();
+    }
+
+    /** Zeitpunkt, zu dem das Fenster wirklich zuging. */
+    void beendetUm() {
+        einst.sofort("zu_um", String.valueOf(SystemClock.elapsedRealtime()));
+    }
+
+    private long seitBeenden() {
+        try {
+            return SystemClock.elapsedRealtime() - Long.parseLong(einst.s("zu_um"));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private int abgeprallt;
+
+    /**
+     * Geht das Fenster gleich nach dem Beenden wieder auf? So schnell tippt niemand das Symbol wieder an. Kommt es danach
+     * nochmal, gilt die Frist neu, aber hoechstens dreimal, damit man selbst immer wieder hineinkommt.
+     */
+    boolean ebenBeendet() {
+        long s = seitBeenden();
+        if (s < 0 || s >= 2500 || abgeprallt >= 3) {
+            abgeprallt = 0;
+            return false;
+        }
+        abgeprallt++;
+        return true;
+    }
+
+    /** Die letzten zehn Male, die das Fenster aufging, und durch wen. */
+    void merkeStart(String wer, boolean abgewiesen) {
+        long s = seitBeenden();
+        String wie = !zu() ? "" : s < 0 ? Texte.t("nach dem Beenden") : Texte.t("Sekunden nach dem Beenden: ") + s / 1000 + "," + s % 1000 / 100;
+        List<String> l = einst.zeilen("starts");
+        l.add(0, uhr("dd.MM. HH:mm:ss") + "|" + wer + "|" + wie + (abgewiesen ? Texte.t(", gleich wieder geschlossen") : ""));
+        while (l.size() > 10) l.remove(l.size() - 1);
+        einst.zeilenSetzen("starts", l);
+        ereignis(Texte.t("App geöffnet von ") + wer);
     }
 
     boolean zu() {
@@ -563,7 +609,7 @@ final class Kern implements Frn.Hoerer {
     }
 
     @Override public void ton(Frn f, final int nr, byte[] gsm) {
-        if (status() != 2 && f == frn) ton.empfange(gsm);    // gleich hier, unabhaengig von der Oberflaeche
+        if (!stumm() && f == frn) ton.empfange(gsm);    // gleich hier, unabhaengig von der Oberflaeche
         wenn(f, new Runnable() {
             public void run() {
                 letzterTon = SystemClock.elapsedRealtime();
@@ -767,7 +813,8 @@ final class Kern implements Frn.Hoerer {
     void setzeStatus(int s) {
         einst.setze("status", String.valueOf(s));
         if (s != 0) ton.sendenAus();
-        if (s == 2) ton.leeren();
+        ton.stumm(s == 2);
+        if (s == 2) spielerAus();
         statusSenden(s);
         neu();
     }
@@ -902,7 +949,7 @@ final class Kern implements Frn.Hoerer {
         gewaehlt = l.get(i < 0 ? 0 : (i + richtung + l.size()) % l.size());
         haupt.removeCallbacks(umschalten);
         haupt.postDelayed(umschalten, 1500);
-        if (einst.an("toene")) Ton.signal(einst.zahl("ton_laut", 100) / 100f, 1200, 20);
+        if (!stumm() && einst.an("toene")) Ton.signal(einst.zahl("ton_laut", 100) / 100f, 1200, 20);
         neu();
     }
 
@@ -944,7 +991,7 @@ final class Kern implements Frn.Hoerer {
         int stunde = k.get(Calendar.HOUR_OF_DAY);
         if (stunde == angesagt || k.get(Calendar.MINUTE) > 3 || fragt) return;
         angesagt = stunde;
-        if (einst.an("stundenansage") && status() != 2 && (verbunden() || beobachter != null)) ansage(stunde);
+        if (einst.an("stundenansage") && !stumm() && (verbunden() || beobachter != null)) ansage(stunde);
     }
 
     /** Eigene Aufnahme aus dem App-Ordner (ansagen, ansagen/en, ansagen/es), sonst die mitgelieferte. */
@@ -968,14 +1015,30 @@ final class Kern implements Frn.Hoerer {
         }
     }
 
-    private static void abspielen(MediaPlayer m) throws IOException {
+    private final java.util.Set<MediaPlayer> spieler = new java.util.HashSet<MediaPlayer>();   // was gerade klingt
+
+    /** Laufende Ansagen und eigene Toene sofort abbrechen. */
+    private void spielerAus() {
+        synchronized (spieler) {
+            for (MediaPlayer m : spieler) m.release();
+            spieler.clear();
+        }
+    }
+
+    private void abspielen(MediaPlayer m) throws IOException {
         m.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
             public void onCompletion(MediaPlayer x) {
+                synchronized (spieler) {
+                    spieler.remove(x);
+                }
                 x.release();
             }
         });
         m.prepare();
-        m.start();
+        synchronized (spieler) {
+            m.start();
+            spieler.add(m);
+        }
     }
 
     private boolean spieleDatei(File d) {

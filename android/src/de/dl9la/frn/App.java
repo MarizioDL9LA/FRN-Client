@@ -45,9 +45,11 @@ public class App extends Activity implements Kern.Beobachter {
         super.onCreate(b);
         kern = Kern.hole(this);
         menues = new Menues(this, kern);
-        kern.einst.setze("zu", "0");
-        android.net.Uri wer = getReferrer();
-        kern.ereignis(Texte.t("App geöffnet von ") + (wer == null ? "?" : wer.getHost()));
+        android.net.Uri quelle = getReferrer();
+        String wer = quelle == null || quelle.getHost() == null ? "?" : quelle.getHost();
+        boolean warZu = kern.zu(), prallt = b == null && warZu && kern.ebenBeendet();
+        boolean fremd = b == null && warZu && !vonHand(wer);
+        if (b == null) kern.merkeStart(wer, prallt);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         flaeche = new Flaeche();
         setContentView(flaeche);
@@ -55,6 +57,12 @@ public class App extends Activity implements Kern.Beobachter {
         farbenNeu();
         kern.beobachter = this;
         oeffne(new SchirmHaupt());
+        if (prallt) {                                // sprang direkt nach dem Beenden wieder auf: das war niemand
+            kern.beendetUm();
+            finishAndRemoveTask();
+            return;
+        }
+        kern.einst.setze("zu", "0");
         boolean frisch = kern.frisch;
         kern.frisch = false;
         if (b != null && !frisch) return;            // nur nach Drehung oder Rueckkehr: nichts von selbst starten
@@ -62,7 +70,29 @@ public class App extends Activity implements Kern.Beobachter {
         fehlt.add(Manifest.permission.RECORD_AUDIO);
         if (checkSelfPermission(fehlt.get(0)) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(fehlt.toArray(new String[0]), 1);
+        else if (fremd) fremdGeoeffnet(wer);
         else ersterStart();
+    }
+
+    /** Vom Startbildschirm, aus der App-Uebersicht oder von uns selbst (Meldung, Update). */
+    private boolean vonHand(String wer) {
+        if (wer.equals("?") || wer.equals(getPackageName()) || wer.equals("com.android.systemui")) return true;
+        if ((getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return true;
+        List<android.content.pm.ResolveInfo> start = getPackageManager().queryIntentActivities(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0);
+        if (start.isEmpty()) return true;            // nicht feststellbar
+        for (android.content.pm.ResolveInfo i : start) if (wer.equals(i.activityInfo.packageName)) return true;
+        return false;
+    }
+
+    /** Beendet, und dann hat uns ein anderes Programm geoeffnet: nicht von selbst verbinden. */
+    private void fremdGeoeffnet(String wer) {
+        oeffne(new SchirmFrage(Texte.t("App wurde geöffnet"), Texte.t("Du hattest die App beendet. Geöffnet hat sie jetzt: ") + wer,
+                Texte.t("Verbinden"), new Runnable() {
+            public void run() {
+                ersterStart();
+            }
+        }));
     }
 
     @Override public void onRequestPermissionsResult(int nr, String[] p, int[] r) {
@@ -88,6 +118,7 @@ public class App extends Activity implements Kern.Beobachter {
     /** Nach dem Einrichten, zurueck auf der Hauptseite: je einmal Sprechtaste und Dauerbetrieb anbieten. */
     private void einmalFragen() {
         kern.haupt.removeCallbacks(fragen);
+        kern.haupt.removeCallbacks(los);
         kern.haupt.postDelayed(fragen, 600);
     }
 
@@ -198,6 +229,11 @@ public class App extends Activity implements Kern.Beobachter {
     @Override protected void onPause() {
         super.onPause();
         sichtbar = false;
+        unten.clear();
+        if (danach != null) {
+            kern.haupt.removeCallbacks(los);
+            kern.haupt.post(los);
+        }
         kern.haupt.removeCallbacks(ruhe);
         schwarz(false);
     }
@@ -252,11 +288,47 @@ public class App extends Activity implements Kern.Beobachter {
     }
 
     @Override public void schliessen() {
-        finishAndRemoveTask();
+        gehen(new Runnable() {
+            @Override public void run() {
+                kern.beendetUm();
+                finishAndRemoveTask();
+            }
+        });
     }
+
+    void insHintergrund() {
+        gehen(new Runnable() {
+            @Override public void run() {
+                moveTaskToBack(true);
+            }
+        });
+    }
+
+    private final java.util.Set<Integer> unten = new java.util.HashSet<Integer>();   // gerade gedrueckte Tasten
+    private Runnable danach;
+
+    /**
+     * Fenster verlassen, aber erst, wenn keine Taste mehr gedrueckt ist. Sonst landet das Loslassen beim Startbildschirm,
+     * dort ist unser Symbol noch ausgewaehlt, und der oeffnet die App sofort wieder (so auf dem P50).
+     */
+    void gehen(Runnable wie) {
+        danach = wie;
+        kern.haupt.removeCallbacks(los);
+        kern.haupt.postDelayed(los, unten.isEmpty() || !sichtbar ? 0 : 5000);   // 5 s: falls das Loslassen nie ankommt
+    }
+
+    private final Runnable los = new Runnable() {
+        @Override public void run() {
+            Runnable r = danach;
+            danach = null;
+            unten.clear();
+            if (r != null) r.run();
+        }
+    };
 
     @Override protected void onDestroy() {
         kern.haupt.removeCallbacks(fragen);
+        kern.haupt.removeCallbacks(los);
         for (Schirm s : stapel) s.geschlossen();
         if (kern.beobachter == this) kern.beobachter = null;
         super.onDestroy();
@@ -413,6 +485,15 @@ public class App extends Activity implements Kern.Beobachter {
 
     // ============================================================ Tasten
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN) unten.add(e.getKeyCode());
+        else unten.remove(e.getKeyCode());
+        if (danach != null) {                        // wir gehen gerade, alles schlucken
+            if (unten.isEmpty()) {
+                kern.haupt.removeCallbacks(los);
+                kern.haupt.postDelayed(los, 200);
+            }
+            return true;
+        }
         boolean war = geweckt();
         if (war) weckTaste = e.getKeyCode();
         if (kern.tasten.taste(e)) return true;
@@ -555,7 +636,7 @@ public class App extends Activity implements Kern.Beobachter {
                     boolean echt = e.getActionMasked() == MotionEvent.ACTION_UP;
                     if (z != null && !wischt) {
                         if (echt && z.r.contains(x, y)) {
-                            if (!z.haelt()) playSoundEffect(android.view.SoundEffectConstants.CLICK);
+                            if (!z.haelt() && !kern.stumm()) playSoundEffect(android.view.SoundEffectConstants.CLICK);
                             z.getippt();
                         }
                         z.losgelassen();

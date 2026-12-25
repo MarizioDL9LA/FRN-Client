@@ -99,7 +99,7 @@ final class Menues {
                 l.add(z(Texte.t("Im Hintergrund weiter"), "", new Runnable() {
                     public void run() {
                         a.zurHauptseite();
-                        a.moveTaskToBack(true);
+                        a.insHintergrund();
                     }
                 }).unter(Texte.t("Du hörst weiter mit")));
             }
@@ -1031,8 +1031,21 @@ final class Menues {
     private SchirmListe ereignisse() {
         return new SchirmListe(Texte.t("Ereignisse")) {
             @Override void zeilen(List<Zeile> l) {
+                l.add(z(Texte.t("Wodurch geöffnet?"), TASTE, oeffne(starts())));
                 for (String s : k.ereignisse) l.add(z(s.substring(10), s.substring(0, 8), null));
-                if (l.isEmpty()) l.add(z(Texte.t("Noch nichts passiert."), "", null));
+                if (l.size() == 1) l.add(z(Texte.t("Noch nichts passiert."), "", null));
+            }
+        };
+    }
+
+    /** Bleibt auch ueber das Beenden hinaus erhalten. */
+    private SchirmListe starts() {
+        return new SchirmListe(Texte.t("Wodurch geöffnet?")) {
+            @Override void zeilen(List<Zeile> l) {
+                for (String s : e.zeilen("starts")) {
+                    String[] t = s.split("\\|", 3);
+                    if (t.length == 3) l.add(z(t[1], t[0], null).unter(t[2]));
+                }
             }
         };
     }
