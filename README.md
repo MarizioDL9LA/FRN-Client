@@ -1,6 +1,13 @@
-# FRN-Client DL9LA
+# FRN-Client für Windows, macOS, Linux und Android
 
-Ein freier Client für das **Free Radio Network (FRN)** mit grafischer Oberfläche für **Windows, macOS, Linux und Android**.
+Kostenloser **FRN-Client** für das **Free Radio Network (FRN)** mit moderner Oberfläche: hören, sprechen und chatten am PC, am Mac, auf dem Handy, auf dem Tablet und auf Android-Funkgeräten. Von DL9LA.
+
+**[Neueste Version herunterladen](https://github.com/MarizioDL9LA/FRN-Client/releases/latest)** (Windows, macOS, Linux, Android)
+
+**English:** Free **FRN client** for the **Free Radio Network** on Windows, Mac, Linux and Android. Listen, talk and chat from your PC, phone or tablet. Interface in English, German and Spanish. [Download the latest version](https://github.com/MarizioDL9LA/FRN-Client/releases/latest).
+
+**Español:** **Cliente FRN** gratuito para la **Free Radio Network** en Windows, Mac, Linux y Android. Escucha, habla y chatea desde el PC, el móvil o la tableta. Interfaz en español, inglés y alemán. [Descargar la última versión](https://github.com/MarizioDL9LA/FRN-Client/releases/latest).
+
 Am PC in Python mit Qt (PySide6) geschrieben, unter Android in Java ohne fremde Bibliotheken.
 
 > **Hinweis:** Dies ist ein **inoffizieller** Client.
