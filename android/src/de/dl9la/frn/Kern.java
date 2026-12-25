@@ -34,7 +34,11 @@ import java.util.Map;
  * laeuft im Faden "arbeit".
  */
 final class Kern implements Frn.Hoerer {
-    static final String VERSION = "0.1.27";
+    static final String STARTSERVER = "1a-funkfeuer.org";
+    /** Raum ohne Passwort auf dem Startserver, wenn der die Anmeldung ablehnt. */
+    static String zelleServer = STARTSERVER;
+    static final String ZELLE = "Zelle";
+    static final String VERSION = "0.1.28";
     static final int WECHSEL_PAUSE = 3000;          // Mindestpause zwischen Abmelden und neuem Anmelden
     static final int SM_SPERRE = 8, SM_STUMM = 9, SM_ADMIN = 6, SM_ZUGRIFF = 7;
 
@@ -42,6 +46,7 @@ final class Kern implements Frn.Hoerer {
 
     interface Beobachter {
         void geaendert();
+        void schliessen();                          // die App wird beendet
         void hinweis(String titel, String text, int sekunden);   // 0 = bleibt stehen
         boolean drehknopf(int richtung);            // true = Oberflaeche hat es verbraucht
     }
@@ -91,6 +96,10 @@ final class Kern implements Frn.Hoerer {
     private boolean gewarnt;
     private int angesagt = -1;
     private String hintergrundFehler;
+    String beendet;                                  // Android hat die App abgeschossen: der Grund, bis er angezeigt ist
+    boolean dauerGefragt;                            // seit dem Start schon nach dem Dauerbetrieb gefragt
+    boolean frisch = true;                           // die App lief bis eben nicht
+    private boolean ohneFenster;                     // Dienst aus dem Hintergrund gestartet, dann sperrt Android das Mikrofon
 
     private Kern(Context c) {
         ctx = c;
@@ -124,7 +133,40 @@ final class Kern implements Frn.Hoerer {
                 bildschirmAus();
             }
         }, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+        beendet = Wache.beendet(ctx, einst);
+        if (beendet != null) ereignis(Texte.t("App wurde beendet: ") + beendet);
+        absturzMerken();
         haupt.post(takt);
+    }
+
+    private void absturzMerken() {
+        final Thread.UncaughtExceptionHandler vorher = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override public void uncaughtException(Thread t, Throwable e) {
+                String wo = "";
+                for (StackTraceElement s : e.getStackTrace())
+                    if (wo.isEmpty() && s.getClassName().startsWith("de.dl9la")) wo = s.getFileName() + ":" + s.getLineNumber();
+                einst.sofort("absturz", e.getClass().getSimpleName() + " " + wo);
+                if (vorher != null) vorher.uncaughtException(t, e);
+            }
+        });
+    }
+
+    /** Vom Wecker oder nach einem Neustart durch Android: Dienst und Verbindung wieder herstellen, falls sie weg sind. */
+    void weiterlaufen() {
+        if (zu() || einst.s("lief").isEmpty()) return;
+        if (!getrennt()) {
+            Wache.stelle(ctx, einst, true);
+        } else if (einst.zugangKomplett()) {
+            ohneFenster = beobachter == null;
+            verbinde(einst.ziel());
+        }
+    }
+
+    /** Das Fenster ist offen: Dienst noch einmal starten, dann gibt Android auch das Mikrofon wieder frei. */
+    void fensterOffen() {
+        if (ohneFenster && !getrennt()) dienst(true);
+        ohneFenster = false;
     }
 
     static String uhr(String muster) {
@@ -204,6 +246,7 @@ final class Kern implements Frn.Hoerer {
         einst.setze("raum", z.raum);
         if (ziel == null || !z.gleicherServer(ziel)) raeume = gemerkteRaeume(z);
         ziel = z;
+        zelleGrund = null;
         versuch = 0;
         leereRaum();
         zustand = Zustand.VERBINDET;
@@ -213,11 +256,26 @@ final class Kern implements Frn.Hoerer {
         neu();
     }
 
+    /**
+     * "App beenden": trennen, Fenster zu und Ruhe, bis man die App wieder oeffnet. Die Bedienungshilfe haelt den Prozess
+     * weiter am Leben, deshalb wird es gemerkt: Tasten, Drehknopf, Wecker und Neustarts duerfen nichts mehr ausloesen.
+     */
+    void beende() {
+        einst.sofort("zu", "1");
+        trenne();
+        if (beobachter != null) beobachter.schliessen();
+    }
+
+    boolean zu() {
+        return einst.an("zu");
+    }
+
     void trenne() {
         if (zustand == Zustand.AUS) return;
         auftrag++;
         ton.sendenAus();
         zustand = Zustand.AUS;
+        Wache.stelle(ctx, einst, false);
         meldung = Texte.t("Nicht verbunden");
         gewaehlt = null;
         if (frn != null) {
@@ -285,12 +343,13 @@ final class Kern implements Frn.Hoerer {
                 final Frn f = new Frn(z, Kern.this);
                 kommend = f;
                 String fehler = null;
-                boolean endgueltig = false;
+                boolean endgueltig = false, zelle = false;
                 try {
                     f.verbinden(einst);
                 } catch (Frn.AnmeldeFehler e) {
                     fehler = e.getMessage();
                     endgueltig = true;
+                    zelle = !e.gesperrt && z.server.equalsIgnoreCase(zelleServer) && !z.raum.equals(ZELLE);
                 } catch (IOException e) {
                     fehler = e instanceof java.net.UnknownHostException ? Texte.t("Server nicht gefunden (Internet da?)")
                             : e instanceof java.net.SocketTimeoutException ? Texte.t("Server antwortet nicht") : e.getMessage();
@@ -301,13 +360,15 @@ final class Kern implements Frn.Hoerer {
                 }
                 if (fehler != null) getrenntUm = SystemClock.elapsedRealtime();
                 final String fehl = fehler;
-                final boolean ende = endgueltig;
+                final boolean ende = endgueltig, ausweichen = zelle;
                 haupt.post(new Runnable() {
                     public void run() {
                         if (nr != auftrag) {
                             nachtraeglichAbmelden(f);
                         } else if (fehl == null) {
                             angemeldet(f);
+                        } else if (ausweichen) {
+                            inDieZelle(fehl);
                         } else {
                             fehlgeschlagen(fehl, ende);
                         }
@@ -338,7 +399,10 @@ final class Kern implements Frn.Hoerer {
         versuch = 0;
         zustand = Zustand.AN;
         meldung = Texte.t("Verbunden");
-        einst.merkeZuletzt(ziel);
+        if (zelleGrund != null) hinweis(Texte.t("Anmeldung abgelehnt"), zelleGrund + "\n\n" + Texte.t("Du bist jetzt im Raum „Zelle“, der geht "
+                + "ohne Passwort. Prüfe deine Zugangsdaten und verbinde dich dann neu."));
+        else if (!ziel.raum.equals(ZELLE)) einst.merkeZuletzt(ziel);
+        zelleGrund = null;
         ereignis(Texte.t("Verbunden mit ") + ziel.server + ", " + ziel.raum);
         chatHinweis(Texte.t("Verbunden, Raum ") + ziel.raum);
         signal("verbunden");
@@ -347,6 +411,18 @@ final class Kern implements Frn.Hoerer {
         if (fruehVon == f) for (Runnable r : new ArrayList<Runnable>(frueh)) r.run();
         frueh.clear();
         fruehVon = null;
+        neu();
+    }
+
+    private String zelleGrund;                       // warum wir im Ausweichraum sind, bis es angezeigt ist
+
+    /** Genau ein Versuch. Der eingestellte Raum bleibt gemerkt, das naechste Verbinden geht wieder dorthin. */
+    private void inDieZelle(String fehler) {
+        ereignis(Texte.t("Keine Verbindung: ") + fehler);
+        zelleGrund = fehler;
+        ziel = new Ziel(ziel.server, ziel.port, ZELLE);
+        meldung = Texte.t("Verbinde …");
+        anmelden(ziel, ++auftrag);
         neu();
     }
 
@@ -360,6 +436,7 @@ final class Kern implements Frn.Hoerer {
             meldung = fehler;
             signal("fehler");
             dienst(false);
+            zelleGrund = null;
             hinweis(Texte.t("Anmeldung nicht möglich"), fehler);
         } else {
             if (versuch == 0) signal("keine_verbindung");
@@ -398,6 +475,7 @@ final class Kern implements Frn.Hoerer {
     };
 
     private void dienst(boolean an) {
+        Wache.stelle(ctx, einst, an);
         Intent i = new Intent(ctx, Dienst.class);
         try {
             if (!an) haupt.postDelayed(dienstAus, 1500);    // nie stoppen, bevor er ganz gestartet ist
@@ -729,7 +807,7 @@ final class Kern implements Frn.Hoerer {
     }
 
     void ptt(boolean runter) {
-        if (runter == gedrueckt) return;             // Tastenwiederholung
+        if (runter == gedrueckt || runter && zu()) return;   // Tastenwiederholung
         gedrueckt = runter;
         if (einst.an("einrasten")) {
             if (!runter) return;
@@ -813,7 +891,7 @@ final class Kern implements Frn.Hoerer {
     // ============================================================ Drehknopf: Kanal wechseln
     /** Eine Runde: erst die belegten Speicherplaetze, dann die uebrigen Raeume des Servers. Verbunden wird nach 1,5 s Ruhe. */
     void drehe(int richtung) {
-        if (beobachter != null && beobachter.drehknopf(richtung)) return;
+        if (zu() || beobachter != null && beobachter.drehknopf(richtung)) return;
         if (wechselGesperrt()) return;
         Ziel hier = ziel != null ? ziel : einst.ziel(), jetzt = gewaehlt != null ? gewaehlt : hier;
         LinkedHashSet<Ziel> runde = new LinkedHashSet<Ziel>(einst.belegtePlaetze());

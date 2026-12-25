@@ -61,6 +61,7 @@ public class TastenDienst extends AccessibilityService {
     @Override protected void onServiceConnected() {
         aktiv = true;
         Kern.hole(this).neu();
+        Kern.hole(this).weiterlaufen();                     // Android startet Bedienungshilfen von selbst wieder
     }
 
     @Override protected boolean onKeyEvent(KeyEvent e) {

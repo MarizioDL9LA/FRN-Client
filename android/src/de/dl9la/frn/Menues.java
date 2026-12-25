@@ -87,8 +87,7 @@ final class Menues {
 
     private final Runnable beenden = new Runnable() {
         public void run() {
-            k.trenne();
-            a.finishAndRemoveTask();
+            k.beende();
         }
     };
 
@@ -600,11 +599,8 @@ final class Menues {
                 }));
                 l.add(schalter(Texte.t("Beim Start verbinden"), "auto_verbinden"));
                 l.add(schalter(Texte.t("Nach Abbruch neu verbinden"), "neu_verbinden"));
-                l.add(z(Texte.t("Dauerbetrieb im Hintergrund"), akkuFrei() ? Texte.t("erlaubt") : Texte.t("erlauben"), new Runnable() {
-                    public void run() {
-                        akkuFragen();
-                    }
-                }).unter(Texte.t("Damit Android die Verbindung nicht schlafen legt")));
+                l.add(bildschirmZeile(Texte.t("Bildschirm")));
+                l.add(z(Texte.t("Dauerbetrieb im Hintergrund"), akkuFrei() ? TASTE : Texte.t("einrichten"), oeffne(dauerbetrieb())).unter(Texte.t("Damit Android die Verbindung nicht schlafen legt")));
             }
         };
     }
@@ -707,7 +703,7 @@ final class Menues {
         kontoAnders();
         k.ereignis(Texte.t("Konto gewechselt: ") + n + " (" + e.s("rufzeichen") + ")");
         a.zurHauptseite();
-        if (neu || !e.zugangKomplett()) verbinde(k.ziel != null ? k.ziel : e.ziel());
+        if (neu || !e.zugangKomplett()) verbinde(e.ziel());
         else k.meldeKurz(Texte.t("Konto gewechselt: ") + n);
     }
 
@@ -862,11 +858,7 @@ final class Menues {
                         e.umschalten("licht_empfang");
                     }
                 }).unter(Texte.t("Die PTT geht dann sofort zum Antworten")));
-                l.add(z(Texte.t("Abdunkeln statt ausschalten"), jaNein(a.abdunkeln()), new Runnable() {
-                    public void run() {
-                        e.setze("abdunkeln", a.abdunkeln() ? "0" : "1");
-                    }
-                }).unter(Texte.t("Schwarz, die PTT geht sofort")));
+                l.add(bildschirmZeile(Texte.t("Bildschirm")).unter(Texte.t("Bei „nur schwarz“ geht die PTT sofort")));
                 l.add(z(Texte.t("Tasten prüfen"), "›", oeffne(pruefen())));
                 l.add(lernZeile(Texte.t("Nächster Raum"), Texte.t("Nächster Raum anlernen"), "taste_vor"));
                 l.add(lernZeile(Texte.t("Voriger Raum"), Texte.t("Voriger Raum anlernen"), "taste_zurueck"));
@@ -973,6 +965,61 @@ final class Menues {
         return pm.isIgnoringBatteryOptimizations(a.getPackageName());
     }
 
+    private String[] bildschirmArten() {
+        return new String[]{Texte.t("geht normal aus"), Texte.t("nur schwarz"), Texte.t("immer an")};
+    }
+
+    private SchirmListe.Zeile bildschirmZeile(String titel) {
+        return z(titel, bildschirmArten()[a.bildschirmArt()], oeffne(bildschirm()));
+    }
+
+    private SchirmListe bildschirm() {
+        return new SchirmListe(Texte.t("Bildschirm")) {
+            @Override void zeilen(List<Zeile> l) {
+                String[] was = {Texte.t("Wie im Gerät eingestellt"), Texte.t("Verbunden nach 20 Sekunden schwarz statt aus"),
+                        Texte.t("Bleibt hell, solange die App vorne ist")};
+                final SchirmListe ich = this;
+                for (int i = 0; i < was.length; i++) {
+                    final String art = String.valueOf(i);
+                    l.add(z(bildschirmArten()[i], "", new Runnable() {
+                        public void run() {
+                            e.setze("abdunkeln", art);
+                            a.schliesse(ich);
+                        }
+                    }).unter(was[i]).aktiv(a.bildschirmArt() == i));
+                }
+            }
+        };
+    }
+
+    /** Alles, was Android und der Hersteller brauchen, damit die App bei dunklem Bildschirm weiterlaeuft. */
+    SchirmListe dauerbetrieb() {
+        return new SchirmListe(Texte.t("Dauerbetrieb im Hintergrund")) {
+            @Override void zeilen(List<Zeile> l) {
+                l.add(z(Texte.t("1. Akku-Ausnahme"), akkuFrei() ? Texte.t("erlaubt") : Texte.t("erlauben"), new Runnable() {
+                    public void run() {
+                        akkuFragen();
+                    }
+                }).unter(Texte.t("Android fragt nach, bitte zulassen")));
+                l.add(z(Texte.t("2. Stromsparen des Herstellers"), TASTE, new Runnable() {
+                    public void run() {
+                        a.oeffne(new SchirmFrage(Texte.t("Stromsparen des Herstellers"), Wache.anleitung(), Texte.t("Öffnen"), new Runnable() {
+                            public void run() {
+                                Wache.seiteOeffnen(a);
+                            }
+                        }));
+                    }
+                }).unter(Texte.t("Autostart und Hintergrund erlauben")));
+                l.add(z(Texte.t("3. App-Seite von Android"), Wache.eingeschraenkt(a) ? Texte.t("eingeschränkt") : TASTE, new Runnable() {
+                    public void run() {
+                        Wache.appSeite(a);
+                    }
+                }).unter(Texte.t("Unter Akku „Nicht eingeschränkt“ wählen")));
+                l.add(bildschirmZeile(Texte.t("4. Bildschirm")).unter(Texte.t("Wenn 1 bis 3 nicht helfen: nur schwarz oder immer an")));
+            }
+        };
+    }
+
     void akkuFragen() {
         if (akkuFrei()) return;
         if (!a.starte(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
@@ -997,7 +1044,7 @@ final class Menues {
                 l.add(z(Texte.t("Marizio, DL9LA. Freie Software unter der GPL Version 3 oder neuer. Quelltext: github.com/MarizioDL9LA/FRN-Client. Privates Projekt ohne Support und ohne Gewähr."),
                         Texte.t("Von"), null));
                 l.add(z("Android " + Build.VERSION.RELEASE + ", " + Build.MANUFACTURER + " " + Build.MODEL + Texte.t(", Bildschirm ")
-                        + a.bildschirm(), Texte.t("Gerät"), null));
+                        + a.bildschirmArt(), Texte.t("Gerät"), null));
                 l.add(z(Texte.t("Lizenzen lesen"), TASTE, new Runnable() {
                     public void run() {
                         a.oeffne(new SchirmFrage(Texte.t("Lizenzen"), a.datei("LIZENZEN.txt"), "", null));

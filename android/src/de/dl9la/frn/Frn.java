@@ -40,8 +40,15 @@ final class Frn {
     }
 
     static final class AnmeldeFehler extends IOException {
+        final boolean gesperrt;
+
         AnmeldeFehler(String t) {
+            this(t, false);
+        }
+
+        AnmeldeFehler(String t, boolean gesperrt) {
             super(t);
+            this.gesperrt = gesperrt;
         }
     }
 
@@ -124,7 +131,7 @@ final class Frn {
             Map<String, String> a = felder(zeile());
             zugang = a.containsKey("AL") ? a.get("AL") : "";
             if (zugang.equals("WRONG")) throw new AnmeldeFehler(Texte.t("Passwort oder E-Mail falsch."));
-            if (zugang.equals("BLOCK")) throw new AnmeldeFehler(Texte.t("Dieses Konto ist auf dem Server gesperrt."));
+            if (zugang.equals("BLOCK")) throw new AnmeldeFehler(Texte.t("Dieses Konto ist auf dem Server gesperrt."), true);
             if (zugang.isEmpty() || zugang.equals("NOK"))
                 throw new AnmeldeFehler(Texte.t("Der Server hat die Anmeldung abgelehnt."));
             if (a.get("ID") != null) eigeneId = a.get("ID");

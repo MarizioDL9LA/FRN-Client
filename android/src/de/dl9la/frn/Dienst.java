@@ -30,6 +30,11 @@ public class Dienst extends Service {
     }
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
+        Kern kern = Kern.hole(this);
+        if (i != null && "beenden".equals(i.getAction())) {
+            kern.beende();
+            return START_NOT_STICKY;
+        }
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel k = new NotificationChannel("frn", Texte.t("Verbindung"), NotificationManager.IMPORTANCE_LOW);
@@ -40,12 +45,23 @@ public class Dienst extends Service {
         }
         startForeground(1, b.setSmallIcon(R.drawable.melde).setContentTitle("FRN-Client")
                 .setContentText(Texte.t("Auf Empfang. Antippen öffnet die App.")).setOngoing(true)
+                .addAction(new Notification.Action.Builder(null, Texte.t("App beenden"), PendingIntent.getService(this, 1,
+                        new Intent(this, Dienst.class).setAction("beenden"), PendingIntent.FLAG_IMMUTABLE)).build())
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, App.class),
                         PendingIntent.FLAG_IMMUTABLE)).build());
         // Hat Android die App beendet und neu gestartet, stellt der Kern die Verbindung wieder her
-        Kern k = Kern.hole(this);
-        if (i == null && k.getrennt() && k.einst.zugangKomplett()) k.verbinde(k.einst.ziel());
+        if (i == null) kern.weiterlaufen();
+        if (kern.getrennt()) {                       // wurde vorher beendet, dann auch nicht als Dienst weiterlaufen
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         return START_STICKY;
+    }
+
+    /** In der App-Uebersicht weggewischt. Bei dunklem Bildschirm raeumt nur das Geraet auf, dann weiter mithoeren. */
+    @Override public void onTaskRemoved(Intent i) {
+        Kern k = Kern.hole(this);
+        if (k.bildschirmAn() && !k.zu()) k.beende();
     }
 
     @Override public void onDestroy() {

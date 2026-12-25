@@ -41,13 +41,31 @@ Die App darf nicht gleichzeitig mit dem PC-Client unter demselben Konto laufen, 
 
 Nach 20 Sekunden ohne Bedienung dunkelt die App ab: Das ganze Display wird schwarz, auch Uhr und Akku verschwinden, die Helligkeit geht auf das Minimum. Die PTT sendet dann sofort und macht das Display hell. Jede andere Taste weckt es nur.
 
-Abschalten: Menü › Einstellungen › Sprechtaste und Tasten › **Abdunkeln statt ausschalten**. Auf Handy und Tablet ist es ab Werk aus.
+Umstellen: Menü › Einstellungen › **Bildschirm**. Auf Handy und Tablet geht der Bildschirm ab Werk normal aus.
 
 Abgedunkelt wird nur, solange die App vorne und verbunden ist. Auch wenn du das Display mit der roten Taste ausschaltest, sendet die PTT auf dem P50 weiter.
 
 Wahlweise geht mit **Bildschirm an bei Empfang** das Display an, wenn jemand spricht.
 
 Laufen zwei Funk-Apps gleichzeitig, senden bei der PTT möglicherweise beide. Beende die andere vorher.
+
+## Verbunden bleiben bei ausgeschaltetem Bildschirm
+
+Beim ersten Start fragt die App nach dem Dauerbetrieb: **Einrichten**, dann die Frage von Android zulassen. Später steht alles unter Menü › Einstellungen › **Dauerbetrieb im Hintergrund**, am besten von oben nach unten durchgehen.
+
+Manche günstigen Tablets beenden bei ausgeschaltetem Bildschirm trotzdem jede App. Dort hilft Punkt 4, **Bildschirm**: Mit **nur schwarz** wird er nach 20 Sekunden schwarz und so dunkel wie möglich, mit **immer an** bleibt er hell. Beides wirkt, solange die App vorne ist. Nicht mit der Ein-/Aus-Taste ausschalten, und am besten ans Ladegerät hängen.
+
+Wurde die App doch beendet, zeigt sie beim nächsten Öffnen den Grund an.
+
+## Erste Anmeldung
+
+Eine neue Installation verbindet sich mit `1a-funkfeuer.org`, Raum **World**. Lehnt dieser Server die Anmeldung ab, zum Beispiel wegen eines falschen Passworts, kommst du in den Raum **Zelle** und siehst den Grund. Prüfe dann deine Zugangsdaten und verbinde dich neu. Vorhandene Einstellungen bleiben, wie sie sind.
+
+Passwörter schreibt die App immer in Großbuchstaben, anders nimmt der Server sie nicht an.
+
+## App beenden
+
+Menü › **App beenden**, oder in der Meldung oben in der Statusleiste **App beenden**, oder in der App-Übersicht wegwischen. Danach bleibt sie aus, auch Drehknopf und PTT wecken sie nicht mehr. Beim nächsten Öffnen verbindet sie sich wieder von selbst (abschaltbar: Einstellungen › **Beim Start verbinden**).
 
 ## Sprache / Language / Idioma
 

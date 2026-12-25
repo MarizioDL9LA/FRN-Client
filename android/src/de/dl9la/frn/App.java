@@ -45,6 +45,9 @@ public class App extends Activity implements Kern.Beobachter {
         super.onCreate(b);
         kern = Kern.hole(this);
         menues = new Menues(this, kern);
+        kern.einst.setze("zu", "0");
+        android.net.Uri wer = getReferrer();
+        kern.ereignis(Texte.t("App geöffnet von ") + (wer == null ? "?" : wer.getHost()));
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         flaeche = new Flaeche();
         setContentView(flaeche);
@@ -52,7 +55,9 @@ public class App extends Activity implements Kern.Beobachter {
         farbenNeu();
         kern.beobachter = this;
         oeffne(new SchirmHaupt());
-        if (b != null) return;                       // nur nach Drehung oder Rueckkehr: nichts von selbst starten
+        boolean frisch = kern.frisch;
+        kern.frisch = false;
+        if (b != null && !frisch) return;            // nur nach Drehung oder Rueckkehr: nichts von selbst starten
         List<String> fehlt = new ArrayList<String>();
         fehlt.add(Manifest.permission.RECORD_AUDIO);
         if (checkSelfPermission(fehlt.get(0)) != PackageManager.PERMISSION_GRANTED)
@@ -86,10 +91,38 @@ public class App extends Activity implements Kern.Beobachter {
         kern.haupt.postDelayed(fragen, 600);
     }
 
+    /** Erst die Abfrage von Android, dahinter liegen schon die weiteren Schritte. */
+    private final Runnable einrichten = new Runnable() {
+        @Override public void run() {
+            oeffne(menues.dauerbetrieb());
+            menues.akkuFragen();
+        }
+    };
+
     private final Runnable fragen = new Runnable() {
         @Override public void run() {
             Einst e = kern.einst;
             if (stapel.size() != 1 || !sichtbar || !e.zugangKomplett()) return;
+            String warum = kern.beendet, heute = Kern.uhr("yyyy-MM-dd");
+            kern.beendet = null;
+            // Ist schon alles erlaubt, hoechstens einmal am Tag melden. Im Ereignisprotokoll steht es immer.
+            if (warum != null && !(menues.akkuFrei() && heute.equals(e.s("beendet_gemeldet")))) {
+                e.setze("beendet_gemeldet", heute);
+                if (menues.akkuFrei() && bildschirmArt() == 0 && !warum.contains(Texte.t("Fehler in der App"))) {
+                    // Alles erlaubt und trotzdem weg: solche Geraete beenden bei ausgeschaltetem Bildschirm jede App
+                    oeffne(new SchirmFrage(Texte.t("App wurde beendet"), Texte.t("Dieses Gerät beendet die App bei ausgeschaltetem Bildschirm, "
+                            + "obwohl alles erlaubt ist. Abhilfe: Der Bildschirm wird nach 20 Sekunden nur schwarz statt aus. Bitte dann auch "
+                            + "nicht mit der Ein-/Aus-Taste ausschalten.\n\nGrund: ") + warum, Texte.t("Nur schwarz"), new Runnable() {
+                        public void run() {
+                            kern.einst.setze("abdunkeln", "1");
+                        }
+                    }));
+                    return;
+                }
+                oeffne(new SchirmFrage(Texte.t("App wurde beendet"), Texte.t("Android hat die App im Hintergrund beendet, die Verbindung "
+                        + "war weg.\n\nGrund: ") + warum, Texte.t("Einrichten"), einrichten));
+                return;
+            }
             if (maler.klein && e.s("taste_ptt").isEmpty() && !e.an("ptt_gefragt")) {
                 e.setze("ptt_gefragt", "1");
                 oeffne(new SchirmFrage(Texte.t("Sprechtaste"), Texte.t("Zum Schluss muss die App deine Sprechtaste (PTT) kennenlernen. "
@@ -98,9 +131,11 @@ public class App extends Activity implements Kern.Beobachter {
                         menues.anlernen(Texte.t("Sprechtaste anlernen"), "taste_ptt");
                     }
                 }));
-            } else if (!e.an("akku_gefragt")) {
-                e.setze("akku_gefragt", "1");
-                menues.akkuFragen();
+            } else if (!kern.dauerGefragt && !menues.akkuFrei() && e.zahl("dauer_gefragt", 0) < 3) {
+                kern.dauerGefragt = true;            // bei den ersten drei Starts, danach Ruhe
+                e.setze("dauer_gefragt", String.valueOf(e.zahl("dauer_gefragt", 0) + 1));
+                oeffne(new SchirmFrage(Texte.t("Dauerbetrieb"), Texte.t("Damit du auch bei dunklem Bildschirm verbunden bleibst, "
+                        + "muss Android die App dauerhaft laufen lassen. Das ist schnell eingestellt."), Texte.t("Einrichten"), einrichten));
             }
         }
     };
@@ -149,6 +184,8 @@ public class App extends Activity implements Kern.Beobachter {
         kern.haupt.removeCallbacks(ruhe);
         ruhe.run();
         TastenDienst.symbolWeg(kern);
+        kern.fensterOffen();
+        if (kern.beendet != null) einmalFragen();
         if (installerGleich) {
             installerOeffnen();
         } else if (installerOffen) {
@@ -166,10 +203,9 @@ public class App extends Activity implements Kern.Beobachter {
     }
 
     // ============================================================ Abdunkeln statt ausschalten
-    /** Ab Werk auf Funkgeraeten an, auf Handy und Tablet aus. */
-    boolean abdunkeln() {
-        String s = kern.einst.s("abdunkeln");
-        return s.isEmpty() ? maler.klein : s.equals("1");
+    /** 0 = geht normal aus, 1 = wird nur schwarz (ab Werk auf Funkgeraeten), 2 = bleibt immer an. */
+    int bildschirmArt() {
+        return kern.einst.zahl("abdunkeln", maler.klein ? 1 : 0);
     }
 
     private long bedient;
@@ -179,11 +215,11 @@ public class App extends Activity implements Kern.Beobachter {
     /** Manche Geraete sperren ihre Tasten, sobald der Bildschirm aus ist. Dann bleibt er an, aber ganz schwarz. */
     private final Runnable ruhe = new Runnable() {
         @Override public void run() {
-            boolean will = abdunkeln() && !kern.getrennt();
+            boolean schwarzWerden = bildschirmArt() == 1 && !kern.getrennt();
             if (kern.fragt) bedient = SystemClock.elapsedRealtime();
-            if (will) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (schwarzWerden || bildschirmArt() == 2) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            schwarz(will && SystemClock.elapsedRealtime() - bedient > 20000);
+            schwarz(schwarzWerden && SystemClock.elapsedRealtime() - bedient > 20000);
             kern.haupt.postDelayed(this, 1000);
         }
     };
@@ -213,6 +249,10 @@ public class App extends Activity implements Kern.Beobachter {
         super.onWindowFocusChanged(da);
         // Loslassen kaeme jetzt nicht mehr an: nicht mit offenem Mikrofon haengen bleiben
         if (!da && !TastenDienst.aktiv && !kern.einst.an("einrasten")) kern.ptt(false);
+    }
+
+    @Override public void schliessen() {
+        finishAndRemoveTask();
     }
 
     @Override protected void onDestroy() {
@@ -261,7 +301,7 @@ public class App extends Activity implements Kern.Beobachter {
         final EditText t = new EditText(this);
         int art = InputType.TYPE_CLASS_TEXT;
         if (feld.equals("email")) art |= InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;
-        else if (feld.equals("passwort")) art |= InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
+        else if (feld.equals("passwort")) art |= InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS;
         else if (feld.equals("server")) art |= InputType.TYPE_TEXT_VARIATION_URI;
         else if (feld.equals("rufzeichen")) art |= InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
         else if (feld.equals("chat")) art |= InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
