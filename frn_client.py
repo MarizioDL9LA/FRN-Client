@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.1.27"
+VERSION = "0.1.28"
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 
@@ -73,12 +73,16 @@ SYSTEM_KURZ = {"win32": "Windows", "darwin": "Mac"}.get(sys.platform, "Linux")
 STANDARD_BESCHREIBUNG = f"[DL9LA {VERSION}]"          # fest vorne: Programm und Version
 SENDEZEIT_MAX = 180                                     # 3 Minuten pro Durchgang, dann automatisch Schluss
 STANDARD_TEXT = f"FRN-Client ({SYSTEM_KURZ})"           # vorausgefuellt, darf geloescht werden
+# Startserver fuer neue Installationen (vorhandene Einstellungen bleiben). Lehnt dieser Server die
+# Anmeldung ab, versucht der Client es einmal im Raum "Zelle" (dort ohne Passwortpruefung).
+STARTSERVER, STARTPORT = "1a-funkfeuer.org", "10024"
+AUSWEICHRAUM = "Zelle"
 STANDARD = {
-    "server": "frn.db0rm.de", "port": "10024", "email": "", "passwort": "", "rufzeichen": "",
-    "raum": "Test", "band": "PC Only", "beschreibung": STANDARD_TEXT,
+    "server": STARTSERVER, "port": STARTPORT, "email": "", "passwort": "", "rufzeichen": "",
+    "raum": "World", "band": "PC Only", "beschreibung": STANDARD_TEXT,
     "land": "Germany", "stadt": "", "version": "2014003", "client_typ": "0",
-    "mikro_verstaerkung": "2", "mikro_lautstaerke": "1", "letzte_server": "frn.db0rm.de:10024",
-    "letzte_raeume": "Test;DB0RM;World;Berghütte", "sprechtaste_umschalten": "0",
+    "mikro_verstaerkung": "2", "mikro_lautstaerke": "1", "letzte_server": f"{STARTSERVER}:{STARTPORT}",
+    "letzte_raeume": "World;Zelle", "sprechtaste_umschalten": "0",
     "farbmodus": farbmodi.STANDARD_MODUS, "sysman": "sysman.freeradionetwork.de:10025",
     "eingabe_geraet": "", "ausgabe_geraet": "", "lautstaerke": "1",
     "sprechtaste_code": str(int(Qt.Key_Space)), "serverliste_offen": "1",
@@ -1940,6 +1944,10 @@ class Hauptfenster(QMainWindow):
                                                                 beschreibung=gesendete_beschreibung(self.e.get("beschreibung"))), passwort)
         except AnmeldeFehler as fehler:
             self._getrennt_um = time.time()
+            if host.lower() == STARTSERVER and raum.lower() != AUSWEICHRAUM.lower() \
+                    and getattr(fehler, "code", "") in ("WRONG", "NOK"):
+                if self._in_ausweichraum(host, port, passwort, fehler):
+                    return
             self.statusBar().showMessage("Anmeldung abgelehnt")
             self.toene.spiele("fehler")
             QMessageBox.warning(self, PROGRAMMNAME, f"Anmeldung nicht möglich:\n{fehler}")
@@ -1951,7 +1959,34 @@ class Hauptfenster(QMainWindow):
             self.toene.spiele("keine_verbindung")
             QMessageBox.warning(self, PROGRAMMNAME, f"Keine Verbindung zu {host}:{port}:\n{fehler}")
             return
-        self._merke(host, port, raum)
+        self._nach_anmeldung(host, port, raum)
+
+    def _in_ausweichraum(self, host, port, passwort, fehler):
+        """Anmeldung abgelehnt: einmal im Raum Zelle versuchen (gemerkter Raum bleibt der alte)."""
+        self.statusBar().showMessage(f"Anmeldung abgelehnt, versuche Raum {AUSWEICHRAUM} …")
+        QApplication.processEvents()
+        self.client = FrnClient(self._vom_netz, logdatei=os.path.join(DATEN, "frn_mitschnitt.log"))
+        try:
+            self.client.verbinden(host, int(port), dict(self.e, raum=AUSWEICHRAUM, band="PC Only", client_typ="0",
+                                                        beschreibung=gesendete_beschreibung(self.e.get("beschreibung"))),
+                                  passwort)
+        except (AnmeldeFehler, OSError, TimeoutError, ConnectionError, ValueError):
+            try:
+                self.client.trennen()
+            except Exception:
+                pass
+            self._getrennt_um = time.time()
+            return False
+        gemerkt = self.e.get("raum")
+        self._nach_anmeldung(host, port, AUSWEICHRAUM, merken=False)
+        self.e["raum"] = gemerkt
+        self.chat_hinweis(f"Anmeldung abgelehnt: {fehler} Du bist jetzt im Raum {AUSWEICHRAUM}. "
+                          "Bitte die Zugangsdaten in den Einstellungen prüfen.")
+        return True
+
+    def _nach_anmeldung(self, host, port, raum, merken=True):
+        if merken:
+            self._merke(host, port, raum)
         self._letzte_info = None                 # Info-Nachricht nach jedem Verbinden zeigen
         self._absichtlich_getrennt = False
         self._erste_liste = True

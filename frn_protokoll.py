@@ -97,7 +97,9 @@ class FrnClient:
             texte = {"WRONG": "Passwort oder E-Mail falsch.",
                      "BLOCK": "Dieses Konto ist auf dem Server gesperrt.",
                      "NOK": "Der Server hat die Anmeldung abgelehnt."}
-            raise AnmeldeFehler(texte[ergebnis])
+            fehler = AnmeldeFehler(texte[ergebnis])
+            fehler.code = ergebnis
+            raise fehler
         self.eigene_id = antwort.get("ID")
         self.zugang = ergebnis            # OWNER, NETOWNER, ADMIN oder OK
         self.raum = antwort.get("NT", daten["raum"])
