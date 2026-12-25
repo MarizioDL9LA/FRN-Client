@@ -93,7 +93,7 @@ PY
   $CC -O2 -fPIC -shared -DWAV49 -DNeedFunctionPrototypes=1 -DSASR -I"$QUELLE_GSM/inc" \
     -Wl,-soname,libgsm.so -o "$S/app/libgsm.so" "$QUELLE_GSM"/src/{add,code,debug,decode,long_term,lpc,preprocess,rpe,gsm_destroy,gsm_decode,gsm_encode,gsm_explode,gsm_implode,gsm_create,gsm_print,gsm_option,short_term,table}.c
   # 4) Programm
-  cp frn_client.py farbmodi.py frn_protokoll.py gsm_codec.py passwort_speicher.py sysman.py toene.py ton_ausgabe.py ton_pulse.py sprachen.py \
+  cp frn_client.py farbmodi.py frn_protokoll.py gsm_codec.py passwort_speicher.py sysman.py toene.py ton_ausgabe.py ton_pulse.py sprachen.py qt_kompat.py \
      frn.ico frn256.png "$S/app/"
   cp -r ansagen "$S/app/"
   cp bau/linux_start.py "$S/start.py"
