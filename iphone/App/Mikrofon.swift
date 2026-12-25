@@ -70,7 +70,7 @@ final class Mikrofon {
     }
 
     func zu() {
-        pruefton?.cancel()
+        if let p = pruefton { return p.cancel() }
         maschine.inputNode.removeTap(onBus: 0)
         maschine.stop()
     }
@@ -78,10 +78,9 @@ final class Mikrofon {
     #if targetEnvironment(simulator)
     private func starteTon() {
         let t = Thread { [weak self] in
-            var i = 0
+            let block = (0..<800).map { (i: Int) -> Int16 in Int16(6000 * sin(Double(i) * 0.11 * Double.pi)) }    // 440 Hz
             while !Thread.current.isCancelled {
-                self?.dazu((0..<800).map { Int16(6000 * sin(Double(i * 800 + $0) * 2 * .pi * 440 / 8000)) })
-                i += 1
+                self?.dazu(block)
                 Thread.sleep(forTimeInterval: 0.1)
             }
         }
