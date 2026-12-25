@@ -69,6 +69,7 @@ final class Kern: ObservableObject {
         let k = Calendar.current.dateComponents([.hour, .minute], from: Date())
         if k.minute! > 0 { angesagt = k.hour! }
         ton.verstaerkung = Double(einst.zahl("empfang", 1))
+        ton.hoerbar = status != 2
         ton.luecken = { [weak self] n in DispatchQueue.main.async { self?.ereignis(Texte.t("Lücken im Empfang (Internet): ") + "\(n)") } }
         let t = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)               // laeuft auch, waehrend man eine Liste schiebt
@@ -111,13 +112,16 @@ final class Kern: ObservableObject {
 
     /// Signalton zu einem Ereignis, wenn er eingeschaltet ist. Waehrend des Sendens nur die dafuer gedachten.
     @discardableResult func signal(_ art: String) -> Bool {
-        if !einst.an("toene") || einst.s("ton.\(art)") == "0" { return false }
+        if status == 2 || !einst.an("toene") || einst.s("ton.\(art)") == "0" { return false }
         if fragt && !["quittung", "sendezeit", "abgelehnt"].contains(art) { return false }
         spiele(art)
         return true
     }
 
-    func spiele(_ art: String) { ton.signal(Signale.muster(art), laut: Double(einst.zahl("ton_laut", 100)) / 100) }
+    /// probe: Probehoeren in den Einstellungen, das geht als Einziges auch im Status QRT.
+    func spiele(_ art: String, probe: Bool = false) {
+        ton.signal(Signale.muster(art), laut: Double(einst.zahl("ton_laut", 100)) / 100, probe: probe)
+    }
 
     func spracheNeu() {
         if zustand == .aus { meldung = Texte.t("Nicht verbunden") } else if zustand == .an { meldung = Texte.t("Verbunden") }
@@ -239,7 +243,6 @@ final class Kern: ObservableObject {
         versuch = 0
         zustand = .an
         meldung = Texte.t("Verbunden")
-        ton.empfangAn = status != 2
         if let grund = zelleGrund {
             melde(Texte.t("Anmeldung abgelehnt"), grund + "\n\n" + Texte.t("Du bist jetzt im Raum „Zelle“, der geht ohne Passwort. Prüfe deine Zugangsdaten und verbinde dich dann neu."))
         } else if f.ziel.raum != Kern.zelle {
@@ -378,8 +381,7 @@ final class Kern: ObservableObject {
     func setzeStatus(_ s: Int) {
         einst.setze("status", String(s))
         if s != 0 { ton.sendenAus() }
-        ton.empfangAn = s != 2
-        if s == 2 { ton.leeren() }
+        ton.hoerbar = s != 2
         statusSenden()
         neu()
     }

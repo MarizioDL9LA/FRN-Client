@@ -17,7 +17,16 @@ final class Ton {
     var pegelRx: Double { rx.wert }
     var pegelTx: Double { tx.wert }
     var verstaerkung: Double { get { rxFaktor.wert } set { rxFaktor.wert = newValue } }
-    var empfangAn: Bool { get { hoert.wert } set { hoert.wert = newValue } }
+
+    /// false im Status QRT: Es ist gar nichts zu hoeren, auch keine Signale und Ansagen. Die Wiedergabe laeuft lautlos
+    /// weiter, sonst wuerde iOS die App im Hintergrund anhalten. Ausnahme ist das Probehoeren in den Einstellungen.
+    var hoerbar: Bool {
+        get { hoert.wert }
+        set {
+            hoert.wert = newValue
+            if !newValue { q.async { self.stille() } }
+        }
+    }
 
     private let einst: Einst
     private let q = DispatchQueue(label: "FRN-Ton", qos: .userInteractive)
@@ -143,7 +152,7 @@ final class Ton {
     private var vorratSeit = 0.0, leerSeit = 0.0
 
     func empfange(_ gsm: [UInt8]) {
-        if !empfangAn { return }
+        if !hoerbar { return }
         q.async {
             let t = jetzt()
             if t - self.letztesPaket > 1.5 { self.dekoder = Gsm() }
@@ -163,6 +172,16 @@ final class Ton {
     }
 
     func leeren() { q.async { self.verwerfen() } }
+
+    /// Alles abbrechen, was gerade klingt.
+    private func stille() {
+        verwerfen()
+        ansager?.stop()
+        if maschine.isRunning {
+            klang.stop()
+            _ = FrnFang.versuche { self.klang.play() }
+        }
+    }
 
     private func verwerfen() {
         gen += 1
@@ -226,8 +245,9 @@ final class Ton {
     }
 
     // MARK: Signale und Ansagen
-    func signal(_ muster: [Int], laut: Double) {
+    func signal(_ muster: [Int], laut: Double, probe: Bool = false) {
         q.async {
+            if !probe && !self.hoerbar { return }
             let w = Signale.werte(muster, laut: laut)
             guard !w.isEmpty, !self.pausiert, self.laeuft() else { return }
             let b = AVAudioPCMBuffer(pcmFormat: self.format16, frameCapacity: AVAudioFrameCount(w.count))!
@@ -238,10 +258,11 @@ final class Ton {
         }
     }
 
-    func ansage(_ stunde: Int) {
+    func ansage(_ stunde: Int, probe: Bool = false) {
         let unter = Texte.sprache == "de" ? "ansagen" : "ansagen/\(Texte.sprache)"
         guard let u = Bundle.main.url(forResource: String(format: "stunde_%02d", stunde), withExtension: "wav", subdirectory: unter) else { return }
         q.async {
+            if !probe && !self.hoerbar { return }
             guard !self.pausiert, self.laeuft(), let p = try? AVAudioPlayer(contentsOf: u) else { return }
             self.ansager = p
             p.play()

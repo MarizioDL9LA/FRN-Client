@@ -44,6 +44,8 @@ jobs:
             -derivedDataPath /tmp/test -parallel-testing-enabled NO -resultBundlePath /tmp/ergebnis.xcresult test > /tmp/test.log 2>&1 && E=0 || E=1
           grep -E "error:|failed|passed|TEST |zweiten Tippen" /tmp/test.log | sort -u | head -60
           cat /tmp/server.log
+          for a in ~/Library/Logs/DiagnosticReports/FRN*; do [ -f "$a" ] && echo "ABSTURZ $a" && head -c 9000 "$a"; done
+          for a in /tmp/bilder/proben/*.txt; do echo "PROBE $a"; grep -A28 "com.apple.main-thread" "$a" | cut -c1-150; done
           xcrun xcresulttool export attachments --path /tmp/ergebnis.xcresult --output-path /tmp/bilder/test || true
           exit $E
       - uses: actions/upload-artifact@v5
@@ -75,6 +77,7 @@ jobs:
           xcrun simctl io $G recordVideo --codec h264 /tmp/allein/film.mp4 & F=$!
           for i in 1 2 3 4 5; do sleep 12; sample $(pgrep -f "FRN-Client.app/FRN-Client" | head -1) 1 -file /tmp/allein/probe$i.txt > /dev/null 2>&1 || true; done
           kill -INT $F; sleep 3; uptime
+          for a in /tmp/allein/probe*.txt; do echo "PROBE $a"; grep -A28 "com.apple.main-thread" "$a" | cut -c1-150; done
       - uses: actions/upload-artifact@v5
         if: always()
         with:

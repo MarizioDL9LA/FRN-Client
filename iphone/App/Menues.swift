@@ -706,7 +706,7 @@ struct TonView: View {
                 Schalter(titel: Texte.t("Signaltöne"), feld: "toene")
                 Stepper(Texte.t("Lautstärke der Töne") + "  \(e.zahl("ton_laut", 100)) %", value: Binding(get: { e.zahl("ton_laut", 100) }, set: {
                     e.setze("ton_laut", String($0))
-                    k.spiele("quittung")
+                    k.spiele("quittung", probe: true)
                     k.neu()
                 }), in: 20...100, step: 20)
                 NavigationLink(Texte.t("Einzelne Töne")) {
@@ -714,7 +714,7 @@ struct TonView: View {
                         ForEach(Signale.art.indices, id: \.self) { i in
                             Toggle(Signale.name(i), isOn: Binding(get: { e.s("ton.\(Signale.art[i])") != "0" }, set: {
                                 e.setze("ton.\(Signale.art[i])", $0)
-                                if $0 { k.spiele(Signale.art[i]) }
+                                if $0 { k.spiele(Signale.art[i], probe: true) }
                                 k.neu()
                             }))
                         }
@@ -723,7 +723,7 @@ struct TonView: View {
             }
             Section {
                 Schalter(titel: Texte.t("Stundenansage"), feld: "stundenansage")
-                Button(Texte.t("Ansage anhören")) { k.ton.ansage(Calendar.current.component(.hour, from: Date())) }
+                Button(Texte.t("Ansage anhören")) { k.ton.ansage(Calendar.current.component(.hour, from: Date()), probe: true) }
             }
         }
     }

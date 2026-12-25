@@ -142,6 +142,17 @@ final class BedienTest: XCTestCase {
         text("QRL").tap()
         XCTAssertTrue(app.navigationBars["Status"].waitForNonExistence(timeout: 5))
         XCTAssertEqual(app.buttons["status"].label, "QRL")
+        // Bei QRT ist alles still, die Verbindung muss im Hintergrund trotzdem halten
+        app.buttons["status"].tap()
+        da(app.navigationBars["Status"])
+        text("QRT").tap()
+        XCTAssertTrue(app.navigationBars["Status"].waitForNonExistence(timeout: 5))
+        XCUIDevice.shared.press(.home)
+        sleep(25)
+        app.activate()
+        sleep(3)
+        XCTAssertEqual(app.buttons["status"].label, "QRT")
+        XCTAssertEqual(app.staticTexts["anzeige"].label, "Test")
     }
 
     /// Ganz neu, ohne Zugangsdaten und auf Englisch: Die Seite fuer die Zugangsdaten muss von selbst aufgehen.

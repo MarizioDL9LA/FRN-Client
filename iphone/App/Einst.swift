@@ -2,7 +2,7 @@ import Foundation
 
 /// Einstellungen. Liegen im privaten Bereich der App, andere Apps kommen nicht heran.
 final class Einst {
-    static let version = "0.1.28"
+    static let version = "0.1.29"
     static let kennung = "[DL9LA \(version)]"
     static let startserver = "1a-funkfeuer.org"
 
