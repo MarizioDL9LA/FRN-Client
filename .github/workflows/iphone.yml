@@ -10,7 +10,11 @@ permissions:
 
 jobs:
   bau:
-    runs-on: macos-26
+    strategy:                       # Apple-Chip-Rechner sind bei GitHub oft knapp, dann ist der mit Intel schneller da
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -24,11 +28,15 @@ jobs:
           cd /tmp/ipa && zip -qry "FRN-Client-$V-iPhone.ipa" Payload && ls -la && find Payload -maxdepth 2 && plutil -p Payload/FRN-Client.app/Info.plist
       - uses: actions/upload-artifact@v4
         with:
-          name: iPhone
+          name: iPhone-${{ matrix.mac }}
           path: /tmp/ipa/*.ipa
 
   test:
-    runs-on: macos-26
+    strategy:                       # Apple-Chip-Rechner sind bei GitHub oft knapp, dann ist der mit Intel schneller da
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -47,5 +55,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Bilder
+          name: Bilder-${{ matrix.mac }}
           path: /tmp/bilder
