@@ -35,6 +35,23 @@ steht in `LIZENZEN/Qt-Fremdteile/Qt-Fremdteile.md`, die Lizenztexte in `LIZENZEN
 - PortAudio als `libportaudio64bit.dll` aus python-sounddevice (ohne ASIO).
 - Der Installer wird mit NSIS gebaut (zlib-Lizenz); dessen Installer-Rahmen steckt im Setup-Programm.
 
+## Nur im 32-Bit-Windows-Paket (Windows 7, 8, 10; läuft auch auf 64 Bit)
+
+Dieses Paket nutzt ältere Ausgaben, weil die aktuellen Windows 7 und 8 nicht mehr unterstützen:
+
+- Python 3.8.10 (32 Bit, offizielle Ausgabe von python.org über NuGet), PSF License; es bringt OpenSSL 1.1.1, libffi,
+  bzip2, xz, zlib, expat und mpdecimal mit. Lizenzen: `LIZENZEN/Python.txt`, `LIZENZEN/Python-Bestandteile-3.8.txt`
+  und `python/LICENSE.txt` im Programmordner.
+- Qt for Python 5.15 (PySide2, shiboken2 5.15.2.1) mit Qt 5.15.2 (Core, Gui, Widgets, Svg, Qml, Network), LGPL v3,
+  Texte `LIZENZEN/Qt-PySide6-LGPL-3.txt` und `LIZENZEN/GPL-3.txt` (gleiche Lizenz wie PySide6). Quelltext:
+  https://code.qt.io/cgit/pyside/pyside-setup.git/ (Version 5.15.2.1). Die Fremdteile von Qt 5.15 stehen in
+  `LIZENZEN/Qt5-Fremdteile/Qt5-Fremdteile.md`, die Texte in `LIZENZEN/Qt5-Fremdteile/Lizenztexte/`.
+- cffi 1.17.1 (MIT) und pycparser 2.22 (BSD-3-Clause), Texte wie oben.
+- PortAudio als `libportaudio32bit.dll` aus python-sounddevice (ohne ASIO).
+- `vcruntime140.dll`, `msvcp140*.dll`, `concrt140.dll`, `ucrtbase.dll`: Microsoft-Visual-C++- und Universal-C-Laufzeit,
+  von Microsoft zur Weitergabe mit Programmen freigegeben; unverändert aus der offiziellen Python- bzw. PySide2-Ausgabe.
+- libgsm wie oben, hier als 32-Bit-Datei gebaut.
+
 ## Nur im Mac-Paket
 
 - Python 3.13 aus dem offiziellen macOS-Installationspaket von python.org; es bringt u. a. OpenSSL, xz, expat, mpdecimal

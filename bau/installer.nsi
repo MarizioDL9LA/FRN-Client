@@ -4,7 +4,11 @@ Unicode true
 !include "MUI2.nsh"
 Name "FRN-Client DL9LA ${VERSION}"
 OutFile "${AUSGABE}"
-InstallDir "$PROGRAMFILES64\FRN-Client"
+!ifdef BITS
+  InstallDir "$PROGRAMFILES\FRN-Client"
+!else
+  InstallDir "$PROGRAMFILES64\FRN-Client"
+!endif
 InstallDirRegKey HKLM "Software\FRN-Client" "Ordner"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
@@ -28,6 +32,7 @@ FunctionEnd
 Section "FRN-Client"
   SetOutPath "$INSTDIR"
   RMDir /r "$INSTDIR\app"
+  RMDir /r "$INSTDIR\python"   ; alte Laufzeit ganz ersetzen (z. B. Wechsel 64/32 Bit)
   File /r "${QUELLE}\*.*"
   WriteUninstaller "$INSTDIR\Deinstallieren.exe"
   CreateDirectory "$SMPROGRAMS\FRN-Client"

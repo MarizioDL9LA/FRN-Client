@@ -46,6 +46,7 @@ def _datenordner():
 
 DATEN = _datenordner()
 
+import qt_kompat  # noqa: E402,F401  (Windows 7/8: PySide2 statt PySide6)
 from PySide6.QtCore import Qt, QEvent, QObject, QPoint, QRectF, QSize, Signal, QTimer  # noqa: E402
 from PySide6.QtGui import (QColor, QFont, QFontMetrics, QLinearGradient, QPainterPath, QIcon, QKeySequence, QPainter, QPen, QPixmap,  # noqa: E402
                            QAction, QShortcut, QTextCursor)
@@ -145,8 +146,10 @@ def update_paket(version, dateien):
     maschine = platform.machine().lower()
     mit_pruefsumme = [f for f in dateien if f[1].startswith("https://") and len(f[2]) == 64]
     if sys.platform == "win32":
+        # 32-Bit-Paket (Windows 7/8/10 32 Bit, Qt 5) bleibt beim 32-Bit-Paket, das normale beim normalen
+        endung = "-Windows-32bit.zip" if (sys.maxsize < 2 ** 32 or qt_kompat.QT5) else "-Windows.zip"
         for f in mit_pruefsumme:
-            if f[0].endswith("-Windows.zip"):
+            if f[0].endswith(endung):
                 return f
     elif sys.platform == "darwin":
         dmgs = [f for f in mit_pruefsumme if f[0].endswith(".dmg") and "macOS" in f[0] and "TEST" not in f[0].upper()]
