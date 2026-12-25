@@ -384,6 +384,10 @@ _WOERTER = [
 _MUSTER = [
     ("Bereit  ·  zuletzt: {}", "Ready  ·  last: {0}", "Listo  ·  último: {0}"),
     ("Zuletzt: {}", "Last: {0}", "Último: {0}"),
+    ("Anmeldung abgelehnt, versuche Raum {} …", "Login rejected, trying room {0} …", "Acceso rechazado, probando la sala {0} …"),
+    ("Anmeldung abgelehnt: {} Du bist jetzt im Raum {}. Bitte die Zugangsdaten in den Einstellungen prüfen.",
+     "Login rejected: {0} You are now in room {1}. Please check your login details in the settings.",
+     "Acceso rechazado: {0} Ahora estás en la sala {1}. Revisa tus datos de acceso en los ajustes."),
     ("Neue Version {} ist verfügbar (installiert: {}).", "New version {0} is available (installed: {1}).",
      "Hay una versión nueva {0} (instalada: {1})."),
     ("{} wird geladen …", "Downloading {0} …", "Descargando {0} …"),
