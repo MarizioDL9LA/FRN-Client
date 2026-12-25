@@ -21,5 +21,5 @@ Apple lässt so aufgespielte Apps nur 7 Tage laufen. AltStore verlängert sie vo
 - **Raum wechseln:** oben auf den Raumnamen tippen.
 - **Speicherplätze:** antippen verbindet, 10 Sekunden halten speichert den jetzigen Raum.
 - **Gesperrter Bildschirm:** Die Verbindung bleibt bestehen, du hörst weiter mit. Mit der Starttaste auf dem Sperrbildschirm oder am Kopfhörer beginnt das Senden, noch einmal beendet es.
-- **Aktionstaste (links oben am iPhone):** iPhone-Einstellungen > Aktionstaste > Kurzbefehl > FRN-Client > „Sprechen“. Einmal drücken startet, noch einmal beendet.
+- **Aktionstaste (links oben am iPhone):** iPhone-Einstellungen > Aktionstaste > Kurzbefehl > FRN-Client > „Sprechen ein/aus“. Die Taste jedes Mal kurz gedrückt halten, bis sie vibriert: Das erste Mal startet das Senden, das zweite Mal beendet es.
 - **App ganz beenden:** erst „Trennen“, dann wie üblich nach oben wegwischen.

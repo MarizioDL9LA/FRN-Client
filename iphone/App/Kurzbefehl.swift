@@ -14,7 +14,7 @@ struct SprechenUmschalten: AppIntent {
 
 struct Kurzbefehle: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: SprechenUmschalten(), phrases: ["Sprechen mit \(.applicationName)"], shortTitle: "Sprechen",
+        AppShortcut(intent: SprechenUmschalten(), phrases: ["Sprechen mit \(.applicationName)"], shortTitle: "Sprechen ein/aus",
                     systemImageName: "mic.fill")
     }
 }

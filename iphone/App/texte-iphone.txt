@@ -5,7 +5,6 @@ Bluetooth-Mikrofon benutzen¦Use Bluetooth microphone¦Usar micrófono Bluetooth
 Die Taste links oben am iPhone kann auch senden: iPhone-Einstellungen > Aktionstaste > Kurzbefehl > „Sprechen“ vom FRN-Client wählen. Einmal drücken startet, noch einmal beendet.¦The button at the top left of the iPhone can transmit too: iPhone Settings > Action Button > Shortcut > choose “Sprechen” from FRN-Client. Press once to start, again to stop.¦El botón superior izquierdo del iPhone también puede transmitir: Ajustes > Botón de acción > Atajo > elige «Sprechen» de FRN-Client. Pulsa una vez para empezar y otra para terminar.
 Empfang lauter¦Boost received audio¦Aumentar volumen de recepción
 FRN-Client für iPhone, Version¦FRN-Client for iPhone, version¦FRN-Client para iPhone, versión
-Halten …¦Keep holding …¦Mantén pulsado …
 Keine Internetverbindung¦No internet connection¦Sin conexión a Internet
 Lade die neue Version von der Download-Seite und öffne sie mit AltStore. Deine Einstellungen bleiben erhalten.¦Get the new version from the download page and open it with AltStore. Your settings are kept.¦Descarga la nueva versión de la página de descargas y ábrela con AltStore. Tus ajustes se conservan.
 Speichern¦Save¦Guardar
