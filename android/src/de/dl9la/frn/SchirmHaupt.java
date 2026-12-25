@@ -434,7 +434,7 @@ final class SchirmHaupt extends Schirm {
             a.oeffne(a.menues.ende());
             return true;
         }
-        a.moveTaskToBack(true);                      // Verbindung bleibt bestehen
+        a.insHintergrund();                          // Verbindung bleibt bestehen
         return true;
     }
 }

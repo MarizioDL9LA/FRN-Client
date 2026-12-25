@@ -10,6 +10,12 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <supports-screens android:smallScreens="true" android:normalScreens="true"
         android:largeScreens="true" android:xlargeScreens="true"/>
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.HOME"/>
+        </intent>
+    </queries>
     <application android:label="FRN-Client" android:icon="@mipmap/symbol" android:allowBackup="false"
         android:theme="@style/Frn" android:hardwareAccelerated="true">
         <activity android:name=".App" android:exported="true" android:launchMode="singleTask"
