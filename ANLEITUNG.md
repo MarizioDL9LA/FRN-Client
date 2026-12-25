@@ -1,6 +1,6 @@
 # Bedienungsanleitung FRN-Client DL9LA
 
-Diese Anleitung beschreibt Version 0.1.28. Sie wurde nach bestem Wissen geschrieben.
+Diese Anleitung beschreibt Version 0.1.29. Sie wurde nach bestem Wissen geschrieben.
 
 > **Privates Projekt, kein Support:** Ich teile den Client gern zum Benutzen. Fehler dürfen gemeldet werden, aber ob und wann ich sie bearbeite, entscheide ich selbst. Es gibt keinen Support und keine Weiterentwicklung auf Zuruf. Bitte so benutzen, wie er ist, oder eben nicht.
 > *Private project, no support: feel free to use it and to report bugs, but whether and when they get fixed is up to me. Use it as it is, or don't.*
@@ -73,7 +73,7 @@ Den **Farbmodus** (dunkel, mittel, hell) wählt man im Menü **Ansicht › Farbm
 - **Status** oben:
   - **QRV** (grün): hören und sprechen.
   - **QRL** (gelb): nur hören, die Sprechtaste ist gesperrt.
-  - **QRT** (grau): weder hören noch sprechen.
+  - **QRT** (grau): weder hören noch sprechen, auch keine Töne (kein Roger-Piep, keine Chat- oder Verbindungstöne, keine Stundenansage).
 - **Sprechen**: Sprechtaste drücken oder auf den Knopf **SPRECHEN** klicken. Der Knopf wird rot und zählt von **3:00** herunter. Bei 10 Sekunden kommt ein Warnton, bei 0:00 hört der Client von selbst auf zu senden.
 - Während des Sendens sind die Menüs, die Einstellungen und die Speichertasten gesperrt.
 - Oben steht, wer gerade spricht: „Uhrzeit – RX: Rufzeichen, Name; Stadt“.
