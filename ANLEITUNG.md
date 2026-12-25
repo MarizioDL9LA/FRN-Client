@@ -40,7 +40,6 @@ Beim ersten Start öffnen sich die Einstellungen, Reiter **Zugangsdaten**:
 
 - **E-Mail**, **Rufzeichen** (nur Großbuchstaben, Ziffern und `/`), **Vorname**, **Stadt**, **Stadtteil oder Locator**, **Land**.
 - **Passwort**: Wer noch keins hat, klickt auf **„Passwort anfordern“**. Der Systemmanager schickt das Passwort dann per E-Mail. Das Passwort hier eintragen. Es besteht nur aus Großbuchstaben; Kleinbuchstaben wandelt das Feld automatisch um.
-- **Startserver**: Bei einer neuen Installation verbindet der Client mit **1a-funkfeuer.org**, Raum **World**. Lehnt der Server dort die Anmeldung ab (zum Beispiel wegen eines falschen Passworts), landet man im Raum **Zelle** und bekommt im Chat einen Hinweis, die Zugangsdaten zu prüfen. Wer schon Einstellungen hat, für den ändert sich nichts.
 - **Beschreibung**: Vorne steht immer fest `[DL9LA x.y.z]`, dahinter darf ein eigener Text stehen. Diesen Text sehen die anderen in der Teilnehmerliste.
 - **Feldlängen** (FRN-üblich): Rufzeichen 15 Zeichen, Name 20, Passwort 20, E-Mail 60, Stadt 23, Stadtteil 23, Beschreibung insgesamt 50 (mit der festen Kennung vorne).
 - **Konten**: Mit „Neu …“, „Umbenennen …“ und „Löschen“ kann man mehrere Konten verwalten (z. B. für verschiedene Rufzeichen). Gewechselt wird oben im Hauptfenster bei „Konto“.
