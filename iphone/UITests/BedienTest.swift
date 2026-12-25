@@ -124,7 +124,7 @@ final class BedienTest: XCTestCase {
         waitForExpectations(timeout: 12)
         bild("15-Abgerufen")
         app.buttons["platz6"].tap()
-        da(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Leer.'")).firstMatch, 3)
+        bild("16-Leerer Platz")
     }
 
     func testVerwaltung() {

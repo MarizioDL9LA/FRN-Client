@@ -38,14 +38,45 @@ jobs:
           (tail -f /dev/null | python3 -u test/server.py 21024 21025 /tmp/a.gsm > /tmp/server.log 2>&1) &
           G=$(xcrun simctl list devices available | grep -oE "iPhone 1[67] Pro \(" | head -1 | sed 's/ ($//')
           echo "Geraet: $G"
+          mkdir -p /tmp/bilder/proben       # womit ist die App beschaeftigt, falls sie im Test stehen bleibt?
+          (while sleep 15; do P=$(pgrep -f "FRN-Client.app/FRN-Client" | head -1); [ -n "$P" ] && sample $P 1 -file /tmp/bilder/proben/$(date +%H%M%S).txt > /dev/null 2>&1; done) &
           xcodebuild -project FRN-Client.xcodeproj -scheme FRN-Client -destination "platform=iOS Simulator,name=$G" \
-            -derivedDataPath /tmp/test -resultBundlePath /tmp/ergebnis.xcresult test > /tmp/test.log 2>&1 && E=0 || E=1
+            -derivedDataPath /tmp/test -parallel-testing-enabled NO -resultBundlePath /tmp/ergebnis.xcresult test > /tmp/test.log 2>&1 && E=0 || E=1
           grep -E "error:|failed|passed|TEST |zweiten Tippen" /tmp/test.log | sort -u | head -60
           cat /tmp/server.log
-          xcrun xcresulttool export attachments --path /tmp/ergebnis.xcresult --output-path /tmp/bilder || true
+          xcrun xcresulttool export attachments --path /tmp/ergebnis.xcresult --output-path /tmp/bilder/test || true
           exit $E
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: Bilder
           path: /tmp/bilder
+
+  allein:                           # ohne Bedientest: laeuft die Anzeige durch, oder bleibt die App stehen?
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Starten, filmen, Proben nehmen
+        run: |
+          cd iphone
+          mkdir -p /tmp/allein
+          (tail -f /dev/null | python3 -u test/server.py 21024 21025 /tmp/a.gsm > /tmp/allein/server.log 2>&1) &
+          G=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $G
+          xcodebuild -project FRN-Client.xcodeproj -scheme FRN-Client -configuration Debug -destination "id=$G" -derivedDataPath /tmp/start build > /tmp/start.log 2>&1 || { grep error: /tmp/start.log; exit 1; }
+          xcrun simctl bootstatus $G > /dev/null
+          xcrun simctl install $G /tmp/start/Build/Products/Debug-iphonesimulator/FRN-Client.app
+          xcrun simctl privacy $G grant microphone de.dl9la.frn
+          sleep 60
+          xcrun simctl launch $G de.dl9la.frn -server 127.0.0.1 -port 21024 -raum Test -rufzeichen TE1ST -name Max \
+            -email t@example.org -passwort GUT -stadt Bonn -stadtteil Ost -sysman 127.0.0.1:21025 -sprache de -pruefton 1
+          sleep 15
+          xcrun simctl io $G recordVideo --codec h264 /tmp/allein/film.mp4 & F=$!
+          for i in 1 2 3 4 5; do sleep 12; sample $(pgrep -f "FRN-Client.app/FRN-Client" | head -1) 1 -file /tmp/allein/probe$i.txt > /dev/null 2>&1 || true; done
+          kill -INT $F; sleep 3; uptime
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: Allein
+          path: /tmp/allein
