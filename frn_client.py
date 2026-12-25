@@ -151,9 +151,9 @@ def update_paket(version, dateien):
     mit_pruefsumme = [f for f in dateien if f[1].startswith("https://") and len(f[2]) == 64]
     if sys.platform == "win32":
         # 32-Bit-Paket (Windows 7/8/10 32 Bit, Qt 5) bleibt beim 32-Bit-Paket, das normale beim normalen
-        endung = "-Windows-32bit.zip" if (sys.maxsize < 2 ** 32 or qt_kompat.QT5) else "-Windows.zip"
+        muster = r"-Windows-32bit(-TEST)?\.zip$" if (sys.maxsize < 2 ** 32 or qt_kompat.QT5) else r"-Windows\.zip$"
         for f in mit_pruefsumme:
-            if f[0].endswith(endung):
+            if re.search(muster, f[0]):
                 return f
     elif sys.platform == "darwin":
         dmgs = [f for f in mit_pruefsumme if f[0].endswith(".dmg") and "macOS" in f[0] and "TEST" not in f[0].upper()]
