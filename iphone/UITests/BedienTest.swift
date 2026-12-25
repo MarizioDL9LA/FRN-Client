@@ -109,7 +109,7 @@ final class BedienTest: XCTestCase {
         let eins = app.buttons["platz1"], anzeige = app.staticTexts["anzeige"]
         // Der Finger darf beim Halten ein Stueck wandern
         let mitte = eins.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
-        mitte.press(forDuration: 1, thenDragTo: eins.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6)), withVelocity: .slow, thenHoldForDuration: 11)
+        mitte.press(forDuration: 1, thenDragTo: eins.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6)), withVelocity: .slow, thenHoldForDuration: 25)     // reichlich, der Simulator bei GitHub stockt manchmal
         expectation(for: NSPredicate(format: "label CONTAINS '127.0.0.1'"), evaluatedWith: eins)
         waitForExpectations(timeout: 5)
         bild("14-Gespeichert")

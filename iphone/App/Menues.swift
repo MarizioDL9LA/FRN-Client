@@ -676,7 +676,7 @@ struct TastenView: View {
                     .foregroundStyle(f.gedimmt)
             }
             Section(Texte.t("Aktionstaste")) {
-                Text(Texte.t("Die Taste links oben am iPhone kann auch senden: iPhone-Einstellungen > Aktionstaste > Kurzbefehl > „Sprechen“ vom FRN-Client wählen. Einmal drücken startet, noch einmal beendet."))
+                Text(Texte.t("Die Taste links oben am iPhone kann auch senden: iPhone-Einstellungen > Aktionstaste > Kurzbefehl > „Sprechen ein/aus“ vom FRN-Client wählen. Taste halten, bis sie vibriert: einmal startet, noch einmal beendet."))
                     .font(.subheadline).foregroundStyle(f.gedimmt)
             }
         }
