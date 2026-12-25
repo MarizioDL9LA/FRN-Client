@@ -40,7 +40,7 @@ jobs:
           echo "Geraet: $G"
           xcodebuild -project FRN-Client.xcodeproj -scheme FRN-Client -destination "platform=iOS Simulator,name=$G" \
             -derivedDataPath /tmp/test -resultBundlePath /tmp/ergebnis.xcresult test > /tmp/test.log 2>&1 && E=0 || E=1
-          grep -E "error:|failed|passed|TEST " /tmp/test.log | sort -u | head -60
+          grep -E "error:|failed|passed|TEST |zweiten Tippen" /tmp/test.log | sort -u | head -60
           cat /tmp/server.log
           xcrun xcresulttool export attachments --path /tmp/ergebnis.xcresult --output-path /tmp/bilder || true
           exit $E

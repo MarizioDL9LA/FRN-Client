@@ -31,6 +31,10 @@ final class BedienTest: XCTestCase {
 
     private func menue(_ seite: String) {
         app.buttons["menue"].tap()
+        if !app.navigationBars["Menü"].waitForExistence(timeout: 5) {
+            print("Menue erst beim zweiten Tippen: \(seite)")
+            app.buttons["menue"].tap()
+        }
         let z = text(seite)
         da(z)
         if !z.isHittable { app.swipeUp() }
@@ -38,6 +42,7 @@ final class BedienTest: XCTestCase {
         da(app.navigationBars[seite])
         bild("7-" + seite)
         app.buttons["fertig"].tap()
+        XCTAssertTrue(app.buttons["fertig"].waitForNonExistence(timeout: 5))
     }
 
     func testFunkbetrieb() {
@@ -77,6 +82,7 @@ final class BedienTest: XCTestCase {
         app.activate()
         da(anzeige)
         XCTAssertEqual(anzeige.label, "Berghütte")
+        sleep(3)                                            // waehrend iOS die App noch aufzieht, geht ein Tippen verloren
         for seite in ["Zugangsdaten", "Konten", "Sprechtaste", "Ton und Mikrofon", "Einstellungen", "Ereignisse", "Über diese App", "Speicherplätze"] {
             menue(seite)
         }
