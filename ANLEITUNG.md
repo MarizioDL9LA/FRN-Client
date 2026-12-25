@@ -1,6 +1,6 @@
 # Bedienungsanleitung FRN-Client DL9LA
 
-Diese Anleitung beschreibt Version 0.1.27. Sie wurde nach bestem Wissen geschrieben.
+Diese Anleitung beschreibt Version 0.1.28. Sie wurde nach bestem Wissen geschrieben.
 
 > **Privates Projekt, kein Support:** Ich teile den Client gern zum Benutzen. Fehler dürfen gemeldet werden, aber ob und wann ich sie bearbeite, entscheide ich selbst. Es gibt keinen Support und keine Weiterentwicklung auf Zuruf. Bitte so benutzen, wie er ist, oder eben nicht.
 > *Private project, no support: feel free to use it and to report bugs, but whether and when they get fixed is up to me. Use it as it is, or don't.*
@@ -39,7 +39,8 @@ Läuft ab Ubuntu 20.04 und Debian 11.
 Beim ersten Start öffnen sich die Einstellungen, Reiter **Zugangsdaten**:
 
 - **E-Mail**, **Rufzeichen** (nur Großbuchstaben, Ziffern und `/`), **Vorname**, **Stadt**, **Stadtteil oder Locator**, **Land**.
-- **Passwort**: Wer noch keins hat, klickt auf **„Passwort anfordern“**. Der Systemmanager schickt das Passwort dann per E-Mail. Das Passwort hier eintragen.
+- **Passwort**: Wer noch keins hat, klickt auf **„Passwort anfordern“**. Der Systemmanager schickt das Passwort dann per E-Mail. Das Passwort hier eintragen. Es besteht nur aus Großbuchstaben; Kleinbuchstaben wandelt das Feld automatisch um.
+- **Startserver**: Bei einer neuen Installation verbindet der Client mit **1a-funkfeuer.org**, Raum **World**. Lehnt der Server dort die Anmeldung ab (zum Beispiel wegen eines falschen Passworts), landet man im Raum **Zelle** und bekommt im Chat einen Hinweis, die Zugangsdaten zu prüfen. Wer schon Einstellungen hat, für den ändert sich nichts.
 - **Beschreibung**: Vorne steht immer fest `[DL9LA x.y.z]`, dahinter darf ein eigener Text stehen. Diesen Text sehen die anderen in der Teilnehmerliste.
 - **Feldlängen** (FRN-üblich): Rufzeichen 15 Zeichen, Name 20, Passwort 20, E-Mail 60, Stadt 23, Stadtteil 23, Beschreibung insgesamt 50 (mit der festen Kennung vorne).
 - **Konten**: Mit „Neu …“, „Umbenennen …“ und „Löschen“ kann man mehrere Konten verwalten (z. B. für verschiedene Rufzeichen). Gewechselt wird oben im Hauptfenster bei „Konto“.
