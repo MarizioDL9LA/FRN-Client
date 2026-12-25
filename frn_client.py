@@ -577,7 +577,9 @@ class EinstellungenDialog(QDialog):
         self.name = QLineEdit(name.strip())
         self.name.setPlaceholderText("Vorname")
         self.name.setMaxLength(20)
-        self.passwort = QLineEdit(e.get("passwort", ""))
+        self.passwort = QLineEdit(e.get("passwort", "").upper())
+        self.passwort.setToolTip("Nur Großbuchstaben, Kleinbuchstaben werden umgewandelt.")
+        self.passwort.textEdited.connect(self._pw_gross)
         self.passwort.setPlaceholderText("Passwort aus der Mail des Systemmanagers")
         self.passwort.setMaxLength(20)
         self.email.setMaxLength(60)
@@ -925,7 +927,7 @@ class EinstellungenDialog(QDialog):
     # ---------- Konten
     def _zugang_merken(self):
         """Formularfelder ins gerade gewaehlte Konto schreiben."""
-        self.e.update(email=self.email.text().strip(), passwort=self.passwort.text().strip(),
+        self.e.update(email=self.email.text().strip(), passwort=self.passwort.text().strip().upper(),
                       rufzeichen=self._ruf_name(), land=self.land.text().strip(),
                       stadt=self._stadt_teil(), beschreibung=eigener_text(self.beschreibung.text()),
                       sysman=self.sysman.wert())
@@ -939,7 +941,7 @@ class EinstellungenDialog(QDialog):
         self.stadt.setText(stadt.strip())
         self.stadtteil.setText(teil.strip())
         self.email.setText(self.e.get("email", ""))
-        self.passwort.setText(self.e.get("passwort", ""))
+        self.passwort.setText(self.e.get("passwort", "").upper())
         self.land.setText(self.e.get("land", ""))
         self.beschreibung.setText(self.e.get("beschreibung", ""))
         self.sysman.setze(self.e.get("sysman", ""))
@@ -1013,6 +1015,13 @@ class EinstellungenDialog(QDialog):
             pos = self.rufzeichen.cursorPosition() - (len(text) - len(neu))
             self.rufzeichen.setText(neu)
             self.rufzeichen.setCursorPosition(max(0, pos))
+
+    def _pw_gross(self, text):
+        """Passwort beim Tippen/Einfuegen immer gross (der Server nimmt nur Grossbuchstaben)."""
+        if text != text.upper():
+            pos = self.passwort.cursorPosition()
+            self.passwort.setText(text.upper())
+            self.passwort.setCursorPosition(pos)
 
     def _ruf_name(self):
         ruf, name = self.rufzeichen.text().strip().upper(), self.name.text().strip()
@@ -1097,7 +1106,7 @@ class EinstellungenDialog(QDialog):
                  sprache=self.sprache.currentData(),
                  sprechtaste_code=str(self.taste.code),
                  sprechtaste_umschalten="1" if self.modus.currentIndex() == 1 else "0",
-                 passwort=self.passwort.text().strip(),
+                 passwort=self.passwort.text().strip().upper(),
                  schriftgroesse=str(self.schrift.value()),
                  auto_verbinden="1" if self.auto_verbinden.isChecked() else "0",
                  neu_verbinden="1" if self.neu_verbinden.isChecked() else "0",
@@ -1884,7 +1893,7 @@ class Hauptfenster(QMainWindow):
     def _passwort_holen(self):
         if not self.e.get("passwort"):
             self.einstellungen(nur_passwort_hinweis=True)
-        return self.e.get("passwort")
+        return (self.e.get("passwort") or "").upper()
 
     def _abmeldung_laeuft(self):
         """True, solange die alte Verbindung noch nicht sauber zu ist oder die Mindestpause läuft."""

@@ -206,6 +206,8 @@ _WOERTER = [
     ("Adresse (Name:Port), z.B. sysman.beispiel.de:10025", "Address (name:port), e.g. sysman.example.org:10025",
      "Dirección (nombre:puerto), p. ej. sysman.ejemplo.es:10025"),
     ("Rufzeichen", "Callsign", "Indicativo"),
+    ("Nur Großbuchstaben, Kleinbuchstaben werden umgewandelt.",
+     "Capital letters only, lower case is converted.", "Solo mayúsculas, las minúsculas se convierten."),
     ("Nur Großbuchstaben, Ziffern und / (z.B. für /P). Kleinbuchstaben werden umgewandelt.",
      "Capital letters, digits and / only (e.g. for /P). Lower case is converted.",
      "Solo mayúsculas, cifras y / (p. ej. para /P). Las minúsculas se convierten."),
