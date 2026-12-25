@@ -109,6 +109,7 @@ final class Tasten {
 
     private boolean melde(String k, boolean runter, boolean wiederholung) {
         Einst e = kern.einst;
+        if (kern.zu()) return false;                 // App beendet: die Tasten gehoeren wieder dem Geraet
         if (k.equals(e.s("taste_ptt"))) {
             if (!wiederholung) sprechen("taste", runter);
             if (!runter && !zweiterWeg() && k.charAt(0) != 'b') kern.haupt.postDelayed(paaren, 600);

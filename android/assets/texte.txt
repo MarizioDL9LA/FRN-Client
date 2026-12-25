@@ -335,8 +335,6 @@ Das Mikrofon liefert keinen Ton. Bitte die App einmal öffnen und noch mal versu
 GitHub antwortet mit Fehler¦GitHub replies with error¦GitHub responde con error
 Unerwartete Antwort von GitHub¦Unexpected reply from GitHub¦Respuesta inesperada de GitHub
 Download unvollständig¦Download incomplete¦Descarga incompleta
-Abdunkeln statt ausschalten¦Dim instead of switching off¦Oscurecer en vez de apagar
-Schwarz, die PTT geht sofort¦Black, PTT works at once¦Negro, el PTT va al instante
 Bildschirm an bei Empfang¦Screen on when receiving¦Encender pantalla al recibir
 Die PTT geht dann sofort zum Antworten¦The PTT then works at once for a reply¦Así el PTT funciona enseguida para responder
 Tasten prüfen¦Check keys¦Comprobar teclas
@@ -363,3 +361,44 @@ Du hörst weiter mit¦You keep listening¦Sigues escuchando
 Die neue Version wurde nicht installiert.¦The new version was not installed.¦La nueva versión no se ha instalado.
 Du kannst die neue Version auch von der Download-Seite holen und dort antippen. Deine Einstellungen bleiben erhalten.¦You can also get the new version from the download page and tap it there. Your settings are kept.¦También puedes descargar la nueva versión de la página de descargas y tocarla allí. Tus ajustes se conservan.
 Download-Seite¦Download page¦Página de descargas
+App wurde beendet:¦App was closed:¦La app se cerró:
+App wurde beendet¦App was closed¦La app se cerró
+Android hat die App im Hintergrund beendet, die Verbindung war weg.\n\nGrund:¦Android closed the app in the background, the connection was lost.\n\nReason:¦Android cerró la app en segundo plano y se perdió la conexión.\n\nMotivo:
+Einrichten¦Set up¦Configurar
+Dauerbetrieb¦Keep running¦Funcionamiento continuo
+Damit du auch bei dunklem Bildschirm verbunden bleibst, muss Android die App dauerhaft laufen lassen. Das ist schnell eingestellt.¦To stay connected while the screen is off, Android has to keep the app running. This is set up quickly.¦Para seguir conectado con la pantalla apagada, Android debe dejar la app en marcha. Se configura en un momento.
+einrichten¦set up¦configurar
+Fehler in der App:¦Error in the app:¦Error en la app:
+Fehler in der App¦error in the app¦error en la app
+Android nennt keinen Grund¦Android gives no reason¦Android no indica el motivo
+zu wenig Arbeitsspeicher¦not enough memory¦falta de memoria
+zu viel Stromverbrauch¦too much power usage¦consumo de energía excesivo
+von Hand oder vom Stromsparen gestoppt¦stopped by hand or by power saving¦detenida a mano o por el ahorro de energía
+vom System beendet¦closed by the system¦cerrada por el sistema
+1. Akku-Ausnahme¦1. Battery exception¦1. Excepción de batería
+Android fragt nach, bitte zulassen¦Android will ask, please allow¦Android preguntará, por favor permitir
+2. Stromsparen des Herstellers¦2. Manufacturer power saving¦2. Ahorro del fabricante
+Stromsparen des Herstellers¦Manufacturer power saving¦Ahorro del fabricante
+Autostart und Hintergrund erlauben¦Allow autostart and background¦Permitir inicio automático y segundo plano
+3. App-Seite von Android¦3. Android app page¦3. Página de la app en Android
+Unter Akku „Nicht eingeschränkt“ wählen¦Under Battery choose “Unrestricted”¦En Batería elige «Sin restricciones»
+eingeschränkt¦restricted¦restringida
+Schalte FRN-Client in der Liste „Autostart“ ein. Wähle danach auf der App-Seite bei Akku „Keine Beschränkungen“.¦Turn on FRN-Client in the “Autostart” list. Then choose “No restrictions” under Battery on the app page.¦Activa FRN-Client en la lista «Inicio automático». Después elige «Sin restricciones» en Batería, en la página de la app.
+Schalte bei FRN-Client die automatische Verwaltung aus und dann alle drei Schalter ein.¦Turn off automatic management for FRN-Client, then turn on all three switches.¦Desactiva la gestión automática de FRN-Client y activa los tres interruptores.
+Öffne dort die Grenzen für die Hintergrundnutzung. Nimm FRN-Client in die Liste der Apps auf, die nie in den Standby gehen, und schalte „Nicht genutzte Apps in den Standby“ aus.¦Open the background usage limits there. Add FRN-Client to the apps that never sleep and turn off “Put unused apps to sleep”.¦Abre allí los límites de uso en segundo plano. Añade FRN-Client a las apps que nunca se suspenden y desactiva «Suspender aplicaciones no usadas».
+Erlaube FRN-Client den Autostart und den Betrieb im Hintergrund. Gibt es eine Stromspar-Liste oder „DuraSpeed“, nimm FRN-Client dort heraus oder schalte es ganz aus.¦Allow FRN-Client to autostart and run in the background. If there is a power saving list or “DuraSpeed”, exclude FRN-Client there or turn it off completely.¦Permite a FRN-Client el inicio automático y el uso en segundo plano. Si hay una lista de ahorro o «DuraSpeed», excluye FRN-Client o desactívalo por completo.
+Dieses Gerät beendet die App bei ausgeschaltetem Bildschirm, obwohl alles erlaubt ist. Abhilfe: Der Bildschirm wird nach 20 Sekunden nur schwarz statt aus. Bitte dann auch nicht mit der Ein-/Aus-Taste ausschalten.\n\nGrund:¦This device closes the app when the screen is off, although everything is allowed. Remedy: after 20 seconds the screen only turns black instead of off. Please do not switch it off with the power key either.\n\nReason:¦Este dispositivo cierra la app con la pantalla apagada, aunque todo está permitido. Solución: a los 20 segundos la pantalla se pone negra en vez de apagarse. No la apagues tampoco con el botón de encendido.\n\nMotivo:
+Nur schwarz¦Only black¦Solo negra
+4. Bildschirm¦4. Screen¦4. Pantalla
+Bildschirm¦Screen¦Pantalla
+geht normal aus¦turns off normally¦se apaga normal
+nur schwarz¦only black¦solo negra
+immer an¦always on¦siempre encendida
+Wie im Gerät eingestellt¦As set in the device¦Según los ajustes del dispositivo
+Verbunden nach 20 Sekunden schwarz statt aus¦When connected, black after 20 seconds instead of off¦Conectado: negra a los 20 segundos en vez de apagada
+Bleibt hell, solange die App vorne ist¦Stays bright while the app is in front¦Sigue encendida mientras la app esté delante
+Bei „nur schwarz“ geht die PTT sofort¦With “only black” the PTT works at once¦Con «solo negra» el PTT funciona al instante
+Wenn 1 bis 3 nicht helfen: nur schwarz oder immer an¦If 1 to 3 do not help: only black or always on¦Si 1 a 3 no ayudan: solo negra o siempre encendida
+App geöffnet von ¦App opened by ¦App abierta por 
+Anmeldung abgelehnt¦Login rejected¦Acceso rechazado
+Du bist jetzt im Raum „Zelle“, der geht ohne Passwort. Prüfe deine Zugangsdaten und verbinde dich dann neu.¦You are now in the room “Zelle”, which needs no password. Check your login data and then connect again.¦Ahora estás en la sala «Zelle», que no necesita contraseña. Revisa tus datos de acceso y vuelve a conectar.

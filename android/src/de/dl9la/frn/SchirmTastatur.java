@@ -45,7 +45,7 @@ final class SchirmTastatur extends Schirm {
         this.fertig = fertig;
         text = new StringBuilder(start);
         stelle = text.length();
-        dauernd = gross = feld.equals("rufzeichen");
+        dauernd = gross = feld.equals("rufzeichen") || feld.equals("passwort");
         if (!dauernd) gross = satzanfang();
         if (feld.equals("port")) reihe = 0;
     }

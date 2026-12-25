@@ -16,9 +16,9 @@ final class Einst {
 
     private static String standard(String k) {
         switch (k) {
-            case "server": return "frn.db0rm.de";
+            case "server": return Kern.STARTSERVER;
             case "port": return "10024";
-            case "raum": return "Test";
+            case "raum": return "World";
             case "land": return "Germany";
             case "beschreibung": return "FRN-Client (Android)";
             case "sysman": return "sysman.freeradionetwork.de:10025";
@@ -32,7 +32,13 @@ final class Einst {
     }
 
     String s(String k) {
-        return p.getString(k, standard(k));
+        String w = p.getString(k, standard(k));
+        return k.equals("passwort") ? gross(w) : w;  // auch frueher klein gespeicherte
+    }
+
+    /** Der FRN-Server nimmt Passwoerter nur in Grossbuchstaben an. */
+    private static String gross(String w) {
+        return w.toUpperCase(java.util.Locale.ROOT);
     }
 
     boolean an(String k) {
@@ -53,9 +59,10 @@ final class Einst {
         }
     }
 
-    /** Unerlaubte Zeichen entfernen: Rufzeichen nur A-Z, 0-9 und /, immer gross. */
+    /** Unerlaubte Zeichen entfernen: Rufzeichen nur A-Z, 0-9 und /, immer gross. Passwort immer gross. */
     static String pruefe(String k, String w) {
-        if (k.equals("rufzeichen")) w = w.toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9/]", "");
+        if (k.equals("rufzeichen")) w = gross(w).replaceAll("[^A-Z0-9/]", "");
+        else if (k.equals("passwort")) w = gross(w);
         else if (k.equals("port")) w = w.replaceAll("[^0-9]", "");
         else if (k.equals("email")) w = w.replaceAll("\\s", "");
         return w.length() > laenge(k) ? w.substring(0, laenge(k)) : w;
@@ -73,6 +80,11 @@ final class Einst {
 
     void setze(String k, String w) {
         p.edit().putString(k, w).apply();
+    }
+
+    /** Wartet, bis es wirklich gespeichert ist. */
+    void sofort(String k, String w) {
+        p.edit().putString(k, w).commit();
     }
 
     void umschalten(String k) {
