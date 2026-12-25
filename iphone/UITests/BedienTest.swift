@@ -97,6 +97,30 @@ final class BedienTest: XCTestCase {
         da(text("Nicht verbunden"))
     }
 
+    func testSpeicherplaetze() {
+        starte()
+        da(text("PARROT, Echo"), 15)
+        let eins = app.buttons["platz1"], anzeige = app.staticTexts["anzeige"]
+        // Der Finger darf beim Halten ein Stueck wandern
+        let mitte = eins.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4))
+        mitte.press(forDuration: 1, thenDragTo: eins.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6)), withVelocity: .slow, thenHoldForDuration: 11)
+        expectation(for: NSPredicate(format: "label CONTAINS '127.0.0.1'"), evaluatedWith: eins)
+        waitForExpectations(timeout: 5)
+        bild("14-Gespeichert")
+        app.buttons["raum"].tap()
+        da(app.buttons["World"])
+        app.buttons["World"].tap()
+        expectation(for: NSPredicate(format: "label == 'World'"), evaluatedWith: anzeige)
+        waitForExpectations(timeout: 12)
+        sleep(2)
+        eins.tap()
+        expectation(for: NSPredicate(format: "label == 'Test'"), evaluatedWith: anzeige)
+        waitForExpectations(timeout: 12)
+        bild("15-Abgerufen")
+        app.buttons["platz6"].tap()
+        da(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Leer.'")).firstMatch, 3)
+    }
+
     func testVerwaltung() {
         passwort("CHEF")
         starte()

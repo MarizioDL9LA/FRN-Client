@@ -324,14 +324,15 @@ struct PlatzKnopf: View {
     let n: Int
     let f: Farben
     let verbinde: (Ziel) -> Void
-    static let halten = 10.0
-    @State private var haelt = false
-    @State private var druck = 0
+    private static let halten = 10
+    @GestureState private var gedrueckt = false
+    @State private var seit = Date.distantPast
+    @State private var rest = 0                             // Sekunden bis zum Speichern, 0 = wird nicht gehalten
 
     var body: some View {
-        let z = k.einst.platz(n), an = z != nil && k.verbunden && z == k.ziel
+        let z = k.einst.platz(n), an = z != nil && k.verbunden && z == k.ziel, haelt = rest > 0
         VStack(spacing: 1) {
-            Text(haelt ? Texte.t("Halten …") : z == nil ? Texte.t("Speicher ") + "\(n)" : k.einst.platzName(n)).font(.subheadline.weight(.semibold))
+            Text(haelt ? Texte.t("Speichern in ") + "\(rest) s" : z == nil ? Texte.t("Speicher ") + "\(n)" : k.einst.platzName(n)).font(.subheadline.weight(.semibold))
             if let z = z, !haelt { Text(z.wo).font(.caption2).foregroundStyle(an ? f.akzentText.opacity(0.85) : f.gedimmt) }
         }
         .lineLimit(1).minimumScaleFactor(0.7)
@@ -341,30 +342,42 @@ struct PlatzKnopf: View {
         .background {
             GeometryReader { g in
                 Rectangle().fill(an ? verlauf(f.akzent, f.akzent2) : z != nil ? verlauf(f.akzent.opacity(0.34), f.akzent.opacity(0.14)) : verlauf(.clear, .clear))
-                Rectangle().fill(f.akzent.opacity(0.4)).frame(width: haelt ? g.size.width : 0)
+                Rectangle().fill(f.akzent.opacity(0.4)).frame(width: haelt ? g.size.width * Double(PlatzKnopf.halten - rest + 1) / Double(PlatzKnopf.halten) : 0)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 11))
         .overlay { if z == nil { RoundedRectangle(cornerRadius: 11).strokeBorder(f.rand) } }
         .contentShape(Rectangle())
-        .onTapGesture {
-            if let z = z { verbinde(z) } else { k.meldeKurz(Texte.t("Leer. ") + "10" + Texte.t(" Sekunden halten = diesen Raum speichern")) }
-        }
-        .onLongPressGesture(minimumDuration: PlatzKnopf.halten) {
-            haelt = false
-            k.einst.platzSetzen(n, k.hier)
-            k.spiele("quittung")
-            k.meldeKurz(Texte.t("Speicher ") + "\(n): \(k.hier.raum), \(k.hier.wo)" + Texte.t(" gespeichert"))
-        } onPressingChanged: { u in
-            druck += 1
-            let nr = druck
-            if !u { return withAnimation { haelt = false } }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {      // kurzes Antippen soll nicht flackern
-                if nr == druck { withAnimation(.linear(duration: PlatzKnopf.halten - 0.5)) { haelt = true } }
-            }
-        }
+        // Kein onLongPressGesture: Das bricht ab, sobald der Finger in den 10 Sekunden ein wenig verrutscht
+        .gesture(DragGesture(minimumDistance: 0).updating($gedrueckt) { _, an, _ in an = true }.onEnded { d in
+            if Date().timeIntervalSince(seit) < 1 && hypot(d.translation.width, d.translation.height) < 30 { antippen() }
+        })
+        .onChange(of: gedrueckt) { _, an in if an { seit = Date() } }
+        .task(id: gedrueckt) { await halten() }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("platz\(n)")
         .accessibilityAddTraits(.isButton)
+        .accessibilityAction { antippen() }
+    }
+
+    private func antippen() {
+        if let z = k.einst.platz(n) { verbinde(z) } else {
+            k.meldeKurz(Texte.t("Leer. ") + "\(PlatzKnopf.halten)" + Texte.t(" Sekunden halten = diesen Raum speichern"))
+        }
+    }
+
+    /// Laeuft, solange der Finger liegt; beim Loslassen bricht SwiftUI die Aufgabe ab.
+    private func halten() async {
+        rest = 0
+        if !gedrueckt { return }
+        for r in stride(from: PlatzKnopf.halten, to: 0, by: -1) {
+            if r < PlatzKnopf.halten { withAnimation(.linear(duration: 1)) { rest = r } }      // kurzes Antippen soll nicht flackern
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+        }
+        rest = 0
+        k.einst.platzSetzen(n, k.hier)
+        k.spiele("quittung")
+        k.meldeKurz(Texte.t("Speicher ") + "\(n): \(k.hier.raum), \(k.hier.wo)" + Texte.t(" gespeichert"))
+        k.neu()
     }
 }
