@@ -168,7 +168,9 @@ struct VonHandView: View {
     let start: Ziel
     let knopf: String
     let fertig: (Ziel) -> Void
-    @State private var server = "", port = "", raum = ""
+    @State private var server = ""
+    @State private var port = ""
+    @State private var raum = ""
 
     var body: some View {
         Liste(titel: Texte.t("Von Hand eingeben"), f: f) {
@@ -208,7 +210,8 @@ struct ServerView: View {
     let f: Farben
     let zu: () -> Void
     @State private var server: [Sysman.Server]?
-    @State private var fehler = "", suche = ""
+    @State private var fehler = ""
+    @State private var suche = ""
 
     var body: some View {
         Liste(titel: Texte.t("Serverliste"), f: f) {
@@ -341,7 +344,8 @@ struct PersonView: View {
     @EnvironmentObject var k: Kern
     let alt: Felder
     let f: Farben
-    @State private var text = "", grund = ""
+    @State private var text = ""
+    @State private var grund = ""
     @State private var frage: Frage?
     @Environment(\.dismiss) private var zurueck
 
@@ -494,7 +498,8 @@ struct ZugriffView: View {
 struct ZugangView: View {
     @EnvironmentObject var k: Kern
     let f: Farben
-    @State private var fragen = false, laeuft = false
+    @State private var fragen = false
+    @State private var laeuft = false
 
     var body: some View {
         Liste(titel: Texte.t("Zugangsdaten"), f: f) {

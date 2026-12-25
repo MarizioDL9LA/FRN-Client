@@ -5,6 +5,10 @@ on:
     paths: ["iphone/**", "android/assets/texte.txt", ".github/workflows/iphone.yml"]
   workflow_dispatch:
 
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -17,7 +21,7 @@ jobs:
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Bauen (ohne Unterschrift, die macht AltStore)
         run: |
           cd iphone
@@ -26,7 +30,7 @@ jobs:
           V=$(sed -n 's/.*static let version = "\(.*\)".*/\1/p' App/Einst.swift)
           mkdir -p /tmp/ipa/Payload && cp -R /tmp/bau/Build/Products/Release-iphoneos/FRN-Client.app /tmp/ipa/Payload/
           cd /tmp/ipa && zip -qry "FRN-Client-$V-iPhone.ipa" Payload && ls -la && find Payload -maxdepth 2 && plutil -p Payload/FRN-Client.app/Info.plist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: iPhone-${{ matrix.mac }}
           path: /tmp/ipa/*.ipa
@@ -39,7 +43,7 @@ jobs:
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Im Simulator bedienen, gegen den nachgebauten Server
         run: |
           cd iphone
@@ -52,7 +56,7 @@ jobs:
           cat /tmp/server.log
           xcrun xcresulttool export attachments --path /tmp/ergebnis.xcresult --output-path /tmp/bilder || true
           exit $E
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: Bilder-${{ matrix.mac }}
