@@ -59,8 +59,6 @@ Wurde die App doch beendet, zeigt sie beim nächsten Öffnen den Grund an.
 
 ## Erste Anmeldung
 
-Eine neue Installation verbindet sich mit `1a-funkfeuer.org`, Raum **World**. Lehnt dieser Server die Anmeldung ab, zum Beispiel wegen eines falschen Passworts, kommst du in den Raum **Zelle** und siehst den Grund. Prüfe dann deine Zugangsdaten und verbinde dich neu. Vorhandene Einstellungen bleiben, wie sie sind.
-
 Passwörter schreibt die App immer in Großbuchstaben, anders nimmt der Server sie nicht an.
 
 ## App beenden
