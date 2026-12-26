@@ -7,13 +7,20 @@ cd "$(dirname "$0")/.."
 PYORG=$(ls -d /Library/Frameworks/Python.framework/Versions/3.1[0-9]/bin/python3 2>/dev/null | sort -V | tail -1)
 test -n "$PYORG" || { echo "Python von python.org fehlt (https://www.python.org/downloads/macos/)"; exit 1; }
 test -x bau-venv/bin/python || "$PYORG" -m venv bau-venv
-bau-venv/bin/python -m pip install -q --upgrade pip pyinstaller pyside6-essentials sounddevice cffi
+bau-venv/bin/python -m pip install -q --upgrade pip pyinstaller "pyside6-essentials==6.12.1" "sounddevice==0.5.6" "cffi==2.1.1" "pyserial==3.5"
 python3() { "$(pwd)/bau-venv/bin/python" "$@"; }
 VERSION=$(python3 -c "import re;print(re.search(r'VERSION = \"(.+?)\"', open('frn_client.py',encoding='utf-8').read()).group(1))")
 echo "Version $VERSION"
 test -f frn256.png || python3 bau/symbol_erzeugen.py .
 test -f frn.icns || sips -s format icns frn256.png --out frn.icns >/dev/null
 bash bau/ansagen_erzeugen.sh
+if [ ! -f libgsm.dylib ] && [ -n "$GSM_QUELLE" ]; then   # libgsm aus der Quelle bauen (TU Berlin, freie Lizenz)
+  G=$(mktemp -d); tar -C "$G" -xzf "$GSM_QUELLE"; GD=$(ls -d "$G"/gsm-*)
+  cc -O2 -dynamiclib -DWAV49 -DSASR -DNeedFunctionPrototypes=1 -I"$GD/inc" \
+    "$GD"/src/{add,code,debug,decode,long_term,lpc,preprocess,rpe,gsm_destroy,gsm_decode,gsm_encode,gsm_explode,gsm_implode,gsm_create,gsm_print,gsm_option,short_term,table}.c \
+    -install_name @rpath/libgsm.dylib -o libgsm.dylib
+  rm -rf "$G"
+fi
 test -f libgsm.dylib || { echo "libgsm.dylib fehlt"; exit 1; }
 rm -rf build dist
 python3 -m PyInstaller --noconfirm --clean --windowed \
@@ -25,6 +32,7 @@ python3 -m PyInstaller --noconfirm --clean --windowed \
   $( [ -d LIZENZEN ] && echo --add-data LIZENZEN:LIZENZEN --add-data LICENSE:. --add-data DRITTANBIETER.md:. ) \
   --collect-all sounddevice \
   --hidden-import _sounddevice_data \
+  --hidden-import serial.tools.list_ports_osx \
   --exclude-module tkinter --exclude-module sqlite3 --exclude-module numpy --exclude-module PySide6.QtNetwork \
   frn_client.py
 # Windows-Bibliotheken von sounddevice (u. a. mit ASIO) werden auf dem Mac nicht gebraucht
