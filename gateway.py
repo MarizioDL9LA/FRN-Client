@@ -23,7 +23,12 @@ import threading
 import time
 
 import ptt_ausgang
-import ton_ausgabe
+
+
+def _ton():
+    """Tonbaustein erst bei Bedarf laden: fehlt PortAudio, soll der Client trotzdem starten."""
+    import ton_ausgabe
+    return ton_ausgabe
 from gsm_codec import Dekoder, Enkoder
 
 RATE = 8000
@@ -322,12 +327,12 @@ class Gateway(threading.Thread):
             self.ptt = ptt_ausgang.ptt_oeffnen(e)
             self.cos = ptt_ausgang.cos_oeffnen(e)
             pilot = e.get("gw_ptt") == "pilotton"
-            self.aus = ton_ausgabe.TonAusgabe(e.get("gw_ausgabe") or None, zahl(e, "gw_aus_pegel"), pilot)
+            self.aus = _ton().TonAusgabe(e.get("gw_ausgabe") or None, zahl(e, "gw_aus_pegel"), pilot)
             if pilot:
                 self.ptt.aus = self.aus
             self.letzter_block = time.monotonic()
             if self.cos_art != "aus":
-                self.ein = ton_ausgabe.eingabe_oeffnen(e.get("gw_eingabe") or None, 400, self._vom_funk)
+                self.ein = _ton().eingabe_oeffnen(e.get("gw_eingabe") or None, 400, self._vom_funk)
         except Exception as f:
             self._schliessen()
             self._naechster_versuch = time.monotonic() + 5
@@ -356,7 +361,7 @@ class Gateway(threading.Thread):
                     pass
         self.ptt = self.cos = None
         if self.ein:
-            ton_ausgabe.schliessen(self.ein)
+            _ton().schliessen(self.ein)
         if self.aus:
             self.aus.schliessen()
         self.ein = self.aus = None
@@ -371,7 +376,7 @@ class Gateway(threading.Thread):
         if self.hp_ein:
             a = self.hp_ein(a)
         if self.v_ein != 1.0:
-            a = array.array("h", ton_ausgabe.verstaerken(a.tobytes(), self.v_ein)[0])
+            a = array.array("h", _ton().verstaerken(a.tobytes(), self.v_ein)[0])
         spitze = max(1, max(a), -min(a))
         self.pegel = 20 * math.log10(spitze / 32768)
         if self.pegel >= self.vox_schwelle:
