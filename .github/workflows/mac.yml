@@ -1,0 +1,34 @@
+name: Mac-Paket
+
+on:
+  push:
+    branches: ["claude/mac-bau"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bau:
+    runs-on: macos-15            # Apple-Chip (arm64), wie das bisherige Mac-Paket
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Python von python.org installieren (nicht das von Apple)
+        run: |
+          curl -sSfL -o /tmp/py.pkg https://www.python.org/ftp/python/3.13.17/python-3.13.17-macos11.pkg
+          sudo installer -pkg /tmp/py.pkg -target / > /dev/null
+          /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -V
+      - name: libgsm-Quelle laden
+        run: |
+          curl -sSfL -o /tmp/gsm.tar.gz http://deb.debian.org/debian/pool/main/libg/libgsm/libgsm_1.0.22.orig.tar.gz
+          echo "f0072e91f6bb85a878b2f6dbf4a0b7c850c4deb8049d554c65340b3bf69df0ac  /tmp/gsm.tar.gz" | shasum -a 256 -c
+      - name: Bauen
+        run: |
+          GSM_QUELLE=/tmp/gsm.tar.gz bash bau/build_mac.sh
+          shasum -a 256 FRN-Client-*-macOS.dmg
+          bau-venv/bin/python -m pip list
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Mac
+          path: FRN-Client-*-macOS.dmg
