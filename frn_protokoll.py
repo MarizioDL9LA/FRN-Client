@@ -22,6 +22,7 @@ import time
 KODIERUNG = "cp1252"          # der Server arbeitet mit Windows-1252
 AUDIO_BYTES = 325             # 5 GSM-Bloecke zu je 65 Byte
 PING_ALLE_SEKUNDEN = 3
+LOG_MAX = 20 * 1024 * 1024    # Mitschnitt: ab 20 MB von vorne
 
 LISTEN_NAMEN = {6: "Admin-Liste", 7: "Zugangsliste", 8: "Sperrliste",
                 9: "Stummschalt-Liste", 10: "Zugangsmodus", 11: "Raum-Info"}
@@ -221,6 +222,9 @@ class FrnClient:
     # ------------------------------------------------------------ intern
     def _log_schreiben(self, text):
         if self._log:
+            if self._log.tell() > LOG_MAX:        # Dauerbetrieb (Gateway): Mitschnitt nicht endlos wachsen lassen
+                self._log.seek(0)
+                self._log.truncate()
             if self._passwort:
                 text = text.replace(self._passwort, "***")
             t = time.time()

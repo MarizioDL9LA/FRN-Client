@@ -60,6 +60,9 @@ from PySide6.QtWidgets import (  # noqa: E402
 
 import passwort_speicher  # noqa: E402
 import sprechtaste_extern  # noqa: E402
+import gateway  # noqa: E402
+import ptt_ausgang  # noqa: E402
+from gateway_seite import GatewaySeite  # noqa: E402
 import farbmodi  # noqa: E402
 import sysman  # noqa: E402
 import toene  # noqa: E402
@@ -88,7 +91,7 @@ STANDARD = {
     "eingabe_geraet": "", "ausgabe_geraet": "", "lautstaerke": "1",
     "sprechtaste_code": str(int(Qt.Key_Space)), "serverliste_offen": "1",
     "schriftgroesse": "13", "auto_verbinden": "0", "neu_verbinden": "1",
-    "update_pruefen": "1",
+    "update_pruefen": "1", **gateway.STANDARD,
 }
 STATUS_TEXT = {"0": "QRV", "1": "QRL", "2": "QRT"}
 
@@ -439,6 +442,7 @@ class Ton:
         self.melde_pegel = melde_pegel
         self.verstaerkung = 2.0
         self.senden_aktiv = False
+        self.mithoerer = None             # Gateway-Betrieb: Mikrofon am PC geht auch auf Funk
         self._faden = None
 
     # --- Hoeren
@@ -514,6 +518,8 @@ class Ton:
                     client.sende_ton(enk.paket(pcm))
                     pakete += 1
                     self.melde_pegel("mikro", pegel_db(pcm))
+                    if self.mithoerer:
+                        self.mithoerer(pcm)
             # Taste losgelassen: was das Mikrofon bis dahin aufgenommen hat, noch mitschicken
             if ergebnis == "ok" and client.lauf:
                 ende = time.time() + 0.3
@@ -782,6 +788,8 @@ class EinstellungenDialog(QDialog):
         reiter.addTab(self._toene_seite(e), "Töne")
         reiter.addTab(seite, "Sonstiges")
         reiter.addTab(self._speicher_seite(e), "Speichertasten")
+        self.gateway_seite = GatewaySeite(self, e, eingaenge, ausgaenge)
+        reiter.addTab(self.gateway_seite, "Gateway")
         fett = QFont(reiter.tabBar().font())          # Reiter sind fett beschriftet (Stylesheet)
         fett.setBold(True)
         fm = QFontMetrics(fett)                      # Fenster so breit, dass alle Reiter sichtbar sind
@@ -939,6 +947,7 @@ class EinstellungenDialog(QDialog):
             QMessageBox.warning(self, "Mikrofon testen", f"Mikrofon geht nicht:\n{fehler}")
 
     def _test_stopp(self):
+        self.gateway_seite.test_stopp()
         self._test_uhr.stop()
         if self._test_stream:
             from ton_ausgabe import schliessen
@@ -1139,7 +1148,6 @@ class EinstellungenDialog(QDialog):
                  beschreibung=eigener_text(self.beschreibung.text()),
                  sysman=self.sysman.wert(),
                  sysman_eigene=";".join(self.sysman.eigene()),
-                 band="PC Only", client_typ="0",       # nur PC-Only-Betrieb
                  mikro_lautstaerke=f"{self.mikro.value() / 100:g}",
                  mikro_verstaerkung=f"{self.verst.value() / 10:g}",
                  eingabe_geraet="" if self.eingang.currentText() == std else self.eingang.currentText(),
@@ -1158,7 +1166,7 @@ class EinstellungenDialog(QDialog):
                  auto_verbinden="1" if self.auto_verbinden.isChecked() else "0",
                  neu_verbinden="1" if self.neu_verbinden.isChecked() else "0",
                  update_pruefen="1" if self.update_pruefen.isChecked() else "0",
-                 **self._ton_werte(), **self._speicher_werte())
+                 **self._ton_werte(), **self._speicher_werte(), **self.gateway_seite.werte())
         profil_speichern(e, self._profil_aktiv)
         return e
 
@@ -1313,13 +1321,15 @@ class Hauptfenster(QMainWindow):
         self.bruecke.ereignis.connect(self._ereignis)
         self.client = None
         self.ton = None
+        self.gateway = None
+        self._gw_versuche = 0
         self._hoeren = True
         self._letztes_tonpaket = 0.0
         self.sprecher = None
         self.letztes_paket = 0.0
         self.toene = toene.Toene(self.e)
         self._qrt = False
-        self.toene.stumm = lambda: self._qrt         # QRT: keine Toene, nichts (auch Speicher-Quittung)
+        self.toene.stumm = lambda: self._qrt or self._gleiche_soundkarte()         # QRT: keine Toene, nichts (auch Speicher-Quittung)
         self._absichtlich_getrennt = True
         self._erste_liste = False
         self._baue_oberflaeche()
@@ -1328,6 +1338,7 @@ class Hauptfenster(QMainWindow):
         QTimer.singleShot(300, self._externe_sprechtaste)
         self.farbmodus(self.e.get("farbmodus") or farbmodi.STANDARD_MODUS)
         self._ton_starten()
+        self._gateway_starten()
         self.uhr = QTimer(self)
         self.uhr.timeout.connect(self._takt)
         self.uhr.start(200)
@@ -1339,6 +1350,8 @@ class Hauptfenster(QMainWindow):
             QTimer.singleShot(300, self.einstellungen)
         elif self.e.get("auto_verbinden") == "1":
             # nach einem Neustart (Sprache) erst warten, bis der Server die alte Verbindung abgemeldet hat
+            if self._gateway_an():
+                self._gw_versuche = 1         # läuft unbeaufsichtigt: bei Fehlern weiter versuchen
             QTimer.singleShot(6000 if os.environ.pop("FRN_NEUSTART", "") else 500, self.verbinden)
         if self.e.get("update_pruefen", "1") == "1":
             QTimer.singleShot(5000, lambda: self._update_suchen(still=True))
@@ -1662,6 +1675,9 @@ class Hauptfenster(QMainWindow):
         f.setPointSize(f.pointSize() + 2)
         self.uhr_anzeige.setFont(f)
         self.uhr_anzeige.setContentsMargins(8, 0, 10, 0)
+        self.gw_anzeige = QLabel()
+        self.gw_anzeige.setVisible(False)
+        self.statusBar().addPermanentWidget(self.gw_anzeige)
         self.statusBar().addPermanentWidget(self.uhr_anzeige)
         self._uhr_text = ""
         self._angesagt = time.localtime().tm_hour if time.localtime().tm_min <= 3 else None
@@ -1923,6 +1939,53 @@ class Hauptfenster(QMainWindow):
             self.ton = None
             self.chat_hinweis(f"Ton nicht verfügbar: {fehler}")
 
+    # ---------- Gateway-Betrieb
+    def _gateway_an(self):
+        return self.e.get("gateway") == "1"
+
+    def _anmeldeart(self):
+        """Band/Kanal und Art, wie der Server und die anderen Teilnehmer sie sehen."""
+        if self._gateway_an():
+            return {"band": self.e.get("gw_band", "").strip() or "Gateway", "client_typ": "1"}
+        return {"band": "PC Only", "client_typ": "0"}
+
+    def _gateway_starten(self):
+        self._gateway_stoppen()
+        self.gw_anzeige.setVisible(self._gateway_an())
+        if self.ton:
+            self.ton.mithoerer = None
+        if not self._gateway_an():
+            return
+        self._gw_zeigen((False, False, False))
+        self.gateway = gateway.Gateway(self.e, self.bruecke.ereignis.emit, self.toene, lambda: self.client,
+                                       lambda: bool(self.ton and self.ton.senden_aktiv))
+        self.gateway.setze_status(self.status.currentIndex())
+        if self.ton:
+            self.ton.mithoerer = self.gateway.netz_ton
+        self.gateway.start()
+
+    def _gateway_stoppen(self):
+        if self.gateway is not None:
+            self.gateway.stopp()
+            self.gateway = None
+
+    def _gleiche_soundkarte(self):
+        """PC-Lautsprecher und Funk am selben Ausgang: dann keine PC-Töne, sie gingen ungewollt auf Funk."""
+        return self._gateway_an() and (self.e.get("gw_ausgabe") or "") == (self.e.get("ausgabe_geraet") or "")
+
+    def _gw_zeigen(self, z):
+        cos, ptt, bereit = z
+        if not bereit:
+            text, farbe = "GATEWAY  ·  nicht bereit", "#c08a1a"
+        elif ptt:
+            text, farbe = "GATEWAY  ·  sendet auf Funk", "#ef4444"
+        elif cos:
+            text, farbe = "GATEWAY  ·  empfängt vom Funk", "#22c55e"
+        else:
+            text, farbe = "GATEWAY  ·  bereit", None
+        self.gw_anzeige.setText(text)
+        self.gw_anzeige.setStyleSheet(f"color:{farbe};font-weight:bold" if farbe else "font-weight:bold")
+
     # ---------- Tastatur: Leertaste als Sprechtaste (ausser beim Chat-Schreiben)
     def eventFilter(self, obj, ev):
         typ = ev.type()
@@ -2011,11 +2074,14 @@ class Hauptfenster(QMainWindow):
         self.client = FrnClient(self._vom_netz,
                                 logdatei=os.path.join(DATEN, "frn_mitschnitt.log"))
         try:
-            self.client.verbinden(host, int(port), dict(self.e, raum=raum, band="PC Only", client_typ="0",
+            self.client.verbinden(host, int(port), dict(self.e, raum=raum, **self._anmeldeart(),
                                                                 beschreibung=gesendete_beschreibung(self.e.get("beschreibung"))), passwort)
         except AnmeldeFehler as fehler:
             self._getrennt_um = time.time()
-            if host.lower() == STARTSERVER and raum.lower() != AUSWEICHRAUM.lower() \
+            if self._gateway_an() and self._gw_versuche:      # unbeaufsichtigt: kein Fenster, weiter versuchen
+                self._gw_spaeter(f"Anmeldung abgelehnt: {fehler}", 300)
+                return
+            if not self._gateway_an() and host.lower() == STARTSERVER and raum.lower() != AUSWEICHRAUM.lower() \
                     and getattr(fehler, "code", "") in ("WRONG", "NOK"):
                 if self._in_ausweichraum(host, port, passwort, fehler):
                     return
@@ -2027,6 +2093,9 @@ class Hauptfenster(QMainWindow):
             self.client.trennen()                # halb offene Verbindung sauber schließen
             self._getrennt_um = time.time()
             self.statusBar().showMessage("Keine Verbindung")
+            if self._gateway_an() and self._gw_versuche:
+                self._gw_spaeter(f"Keine Verbindung zu {host}:{port}: {fehler}", min(60, 10 * self._gw_versuche))
+                return
             self.toene.spiele("keine_verbindung")
             QMessageBox.warning(self, PROGRAMMNAME, f"Keine Verbindung zu {host}:{port}:\n{fehler}")
             return
@@ -2038,7 +2107,7 @@ class Hauptfenster(QMainWindow):
         QApplication.processEvents()
         self.client = FrnClient(self._vom_netz, logdatei=os.path.join(DATEN, "frn_mitschnitt.log"))
         try:
-            self.client.verbinden(host, int(port), dict(self.e, raum=AUSWEICHRAUM, band="PC Only", client_typ="0",
+            self.client.verbinden(host, int(port), dict(self.e, raum=AUSWEICHRAUM, **self._anmeldeart(),
                                                         beschreibung=gesendete_beschreibung(self.e.get("beschreibung"))),
                                   passwort)
         except (AnmeldeFehler, OSError, TimeoutError, ConnectionError, ValueError):
@@ -2061,6 +2130,9 @@ class Hauptfenster(QMainWindow):
         self._letzte_info = None                 # Info-Nachricht nach jedem Verbinden zeigen
         self._absichtlich_getrennt = False
         self._erste_liste = True
+        self._gw_versuche = 0
+        if self.gateway:
+            self.gateway.spiele("verbunden")
         self.toene.spiele("verbunden")
         self.verbinden_knopf.setText("Trennen")
         self.sprechtaste.setEnabled(self.ton is not None)
@@ -2085,6 +2157,10 @@ class Hauptfenster(QMainWindow):
         if absichtlich and not leise and self.client and self.client.lauf:
             self.toene.spiele("getrennt")
         self._absichtlich_getrennt = absichtlich
+        if absichtlich:
+            self._gw_versuche = 0
+        if self.gateway and self.client and (self.client.lauf or not absichtlich):
+            self.gateway.spiele("getrennt")
         if self.client and self._ort and (self.client.lauf or not absichtlich):
             if not absichtlich:
                 self._ereignis_merken("Verbindung verloren", "Verbindung")
@@ -2114,7 +2190,19 @@ class Hauptfenster(QMainWindow):
 
     def _neu_verbinden(self):
         if not self._absichtlich_getrennt and not (self.client and self.client.lauf):
+            if self._gateway_an():
+                if QApplication.activeModalWidget() is not None:    # z. B. Einstellungen offen
+                    QTimer.singleShot(5000, self._neu_verbinden)
+                    return
+                self._gw_versuche += 1
             self.verbinden()
+
+    def _gw_spaeter(self, grund, sekunden):
+        """Gateway-Betrieb: nicht aufgeben, wenn der Server gerade weg ist."""
+        self._absichtlich_getrennt = False
+        self.chat_hinweis(f"{grund} Neuer Versuch in {sekunden} Sekunden.")
+        self._ereignis_merken(grund, "Verbindung")
+        QTimer.singleShot(sekunden * 1000, self._neu_verbinden)
 
     def raum_wechseln(self, raum):
         if not raum:
@@ -2252,6 +2340,23 @@ class Hauptfenster(QMainWindow):
                 if self.e.get("neu_verbinden", "1") == "1":
                     self.chat_hinweis("Verbinde in 5 Sekunden neu …")
                     QTimer.singleShot(5000, self._neu_verbinden)
+        elif art == "gw_zustand":
+            if self.gateway:
+                self._gw_zeigen(d)
+        elif art == "gw_pegel":
+            if self.gateway and not (self.ton and self.ton.senden_aktiv):
+                pegel_setzen(self.pegel, d)      # im Gateway-Betrieb zeigt „Mic“ den Ton vom Funkgerät
+        elif art == "gw_tx":
+            if d:
+                self._rxtx("tx", "vom Funk ins Netz")
+            elif self._rxtx_modus == "tx":
+                self._rxtx("ruhe")
+            self._markiere_sprecher(self.sprecher)
+        elif art == "gw_info":
+            self._ereignis_merken(d, "Gateway")
+        elif art == "gw_fehler":
+            self._ereignis_merken(d, "Gateway")
+            self.chat_hinweis(d)
         elif art == "pegel_mikro":
             pegel_setzen(self.pegel, d)
             mini = getattr(self, "mini", None)
@@ -2321,13 +2426,24 @@ class Hauptfenster(QMainWindow):
                 pfad = ansage_datei(jetzt.tm_hour, self.e.get("ansage_ordner_" + sprachen.SPRACHE, ""))
                 if pfad:
                     self.toene.spiele_datei(pfad)
+                    if self.gateway and self.e.get("gw_stundenansage") == "1":
+                        self.gateway.spiele_datei(pfad)
                     self._ereignis_merken(f"Stundenansage {jetzt.tm_hour} Uhr", "Info")
 
     def _vom_netz(self, art, d):
         """Laeuft im Netz-Faden. Ton sofort dekodieren und abspielen, damit eine beschaeftigte
         Oberflaeche (z.B. Serverliste neu aufbauen) keine Luecken im Ton macht."""
         if art == "spricht":
-            ton = self.ton
+            ton, gw = self.ton, self.gateway
+            if gw and self._hoeren:
+                try:
+                    pcm = gw.netz_paket(d["gsm"], d["nr"])
+                    if pcm and (self.e.get("gw_mithoeren") != "1" or self._gleiche_soundkarte()):
+                        ton = None
+                        from ton_ausgabe import pegel_db
+                        self.bruecke.ereignis.emit("pegel_netz", pegel_db(pcm))
+                except Exception as f:
+                    self.bruecke.ereignis.emit("gw_info", f"Ton aus dem Netz fehlerhaft: {f}")
             if ton and self._hoeren:
                 jetzt = time.time()
                 if jetzt - self._letztes_tonpaket > 1.5:
@@ -2812,7 +2928,7 @@ class Hauptfenster(QMainWindow):
 
     def _markiere_sprecher(self, wer):
         eigene = self.client.eigene_id if self.client else None
-        ich_sende = bool(self.ton and self.ton.senden_aktiv)
+        ich_sende = bool(self.ton and self.ton.senden_aktiv) or bool(self.gateway and self.gateway.zustand == "senden")
         for i in range(self.teilnehmer.topLevelItemCount()):
             it = self.teilnehmer.topLevelItem(i)
             aktiv = (wer is not None and it.text(0) == wer) or \
@@ -2895,6 +3011,8 @@ class Hauptfenster(QMainWindow):
         """QRV = hören und senden, QRL = nur hören, QRT = weder hören noch senden."""
         self._qrt = index == 2
         self._hoeren = index != 2
+        if self.gateway:
+            self.gateway.setze_status(index)
         if self.client and self.client.lauf:
             self.client.status(index)          # 0 = QRV, 1 = QRL, 2 = QRT
         if index != 0 and self.ton and self.ton.senden_aktiv:
@@ -2930,7 +3048,9 @@ class Hauptfenster(QMainWindow):
                                       "Datenschutz & Sicherheit › Eingabeüberwachung › FRN-Client erlauben, "
                                       "dann den FRN-Client neu starten.")
         port = self.e.get("ptt_seriell", "")
-        if port:
+        if port and port in ptt_ausgang.benutzte_ports(self.e):
+            self.chat_hinweis(f"Der Sprechtaster an {port} ist aus: Diese Schnittstelle benutzt das Gateway.")
+        elif port:
             try:
                 self._taste_seriell = sprechtaste_extern.seriell_starten(
                     port, self.e.get("ptt_leitung") or "CTS", self.e.get("ptt_umgekehrt") == "1",
@@ -2952,6 +3072,9 @@ class Hauptfenster(QMainWindow):
     # ---------- Sprechtaste
     def _taste_gedrueckt(self):
         if not (self.client and self.client.lauf and self.ton):
+            return
+        if self.gateway and self.gateway.zustand in ("frage", "senden"):
+            self.chat_hinweis("Gerade wird vom Funk ins Netz gesendet.")
             return
         if self.status.currentIndex() != 0 and not self.ton.senden_aktiv:
             self.chat_hinweis("Senden geht nur im Status QRV.")
@@ -2975,10 +3098,12 @@ class Hauptfenster(QMainWindow):
         if self.client and self.client.lauf:      # verbunden: Einstellungen gesperrt
             self.chat_hinweis("Einstellungen sind gesperrt, solange du verbunden bist. Bitte erst trennen.")
             return
+        self._gateway_stoppen()                  # Soundkarte und PTT für die Tests im Dialog freigeben
         dlg = EinstellungenDialog(self, self.e)
         if nur_passwort_hinweis:
             dlg.passwort.setFocus()
         if dlg.exec() != QDialog.Accepted:
+            self._gateway_starten()
             return
         geraete_vorher = (self.e.get("eingabe_geraet"), self.e.get("ausgabe_geraet"))
         self.e = dlg.werte()
@@ -3002,6 +3127,7 @@ class Hauptfenster(QMainWindow):
                     and not self.ton.senden_aktiv:
                 self.ton.schliessen()
                 self._ton_starten()
+        self._gateway_starten()
 
     def _konten_fuellen(self):
         self.konto.blockSignals(True)
@@ -3269,7 +3395,7 @@ fi
     def _ueber(self):
         QMessageBox.about(self, "Über FRN-Client",
                           f"<b>FRN-Client DL9LA</b><br>Version {VERSION}<br><br>"
-                          "Inoffizieller Client für das Free Radio Network (nur PC-Betrieb).<br>"
+                          "Inoffizieller Client für das Free Radio Network (PC- und Gateway-Betrieb).<br>"
                           "Freie Software unter der GNU GPL v3 oder neuer, ohne jede Gewährleistung.<br>"
                           "Mitgelieferte Bausteine und ihre Lizenzen: Datei DRITTANBIETER.md "
                           "und Ordner LIZENZEN im Programmordner.<br><br>"
@@ -3277,6 +3403,7 @@ fi
                           f"Einstellungen und Mitschnitt:<br><small>{_html(DATEN)}</small>")
 
     def closeEvent(self, ev):
+        self._gateway_stoppen()                  # zuerst die PTT aus
         self.trennen()
         if self.ton:
             self.ton.schliessen()
