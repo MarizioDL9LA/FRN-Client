@@ -160,21 +160,19 @@ class GatewaySeite(QWidget):
         self.e.setdefault("gw_ptt_gpionr", "17")
         gnr = self._zahl("gw_ptt_gpionr", 0, 511, "", 1)
         um = self._haken("gw_ptt_umgekehrt", "Umgekehrt (aus = Leitung an)")
-        vers = self._haken("gw_versorgung", "Freie Leitungen (RTS/DTR) als Versorgung einschalten")
         zeilen = [("Schnittstelle:", port, ("seriell", "relais", "cat")), ("Leitung:", leitung, ("seriell",)),
                   ("USB-Gerät:", hid, ("cm108", "hidrelais")), ("Anschluss:", gpio, ("cm108",)),
                   ("Relais Nr.:", kanal, ("relais", "hidrelais")), ("Funkgerät:", cat, ("cat",)),
                   ("Baudrate:", baud, ("cat",)), ("CI-V-Adresse (hex):", civ, ("cat:icom",)),
                   ("Befehl Ein:", cat_an, ("cat:eigen",)), ("Befehl Aus:", cat_aus, ("cat:eigen",)),
                   ("Adresse:", rig, ("rigctld",)), ("GPIO-Chip:", chip, ("gpio",)), ("GPIO-Nummer:", gnr, ("gpio",)),
-                  ("", um, ("seriell", "cm108", "relais", "hidrelais", "gpio")), ("", vers, ("seriell",))]
+                  ("", um, ("seriell", "cm108", "relais", "hidrelais", "gpio"))]
         for name, feld, _ in zeilen:
             f.addRow(name, feld)
         texte = {
             "keine": "Der Client schaltet nichts. Das Funkgerät muss mit seiner eigenen VOX senden. "
                      "Dann den Vorlauf unter „Zeiten“ etwas länger einstellen.",
             "seriell": "Für RS232, USB-Seriell (FTDI, Prolific, CH340, CP210x) und Schnittstellenkarten. "
-                       "„RTS und DTR zusammen“ passt für die üblichen FRN-Interfaces. "
                        "Beim Einstecken oder Starten des Rechners kann die Leitung kurz schalten.",
             "pilotton": "Für Interfaces ohne serielle Schnittstelle: Beim Senden liegt auf dem rechten Kanal ein "
                         "Dauerton (2000 Hz), der die PTT schaltet. Der Ton fürs Funkgerät kommt nur links.",

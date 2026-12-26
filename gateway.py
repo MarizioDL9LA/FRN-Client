@@ -41,7 +41,7 @@ SENDEZEIT_MAX = 180                # Funk -> Netz, wie beim Sprechen am PC
 STANDARD = {
     "gateway": "0", "gw_band": "", "gw_eingabe": "", "gw_ausgabe": "",
     "gw_ein_pegel": "1", "gw_aus_pegel": "1", "gw_hochpass": "1", "gw_agc_ein": "0", "gw_agc_aus": "0",
-    "gw_ptt": "keine", "gw_ptt_leitung": "RTS+DTR", "gw_ptt_umgekehrt": "0", "gw_versorgung": "0",
+    "gw_ptt": "keine", "gw_ptt_leitung": "DTR", "gw_ptt_umgekehrt": "0",
     "gw_ptt_gpio": "3", "gw_ptt_kanal": "1",
     "gw_cos": "vox", "gw_cos_umgekehrt": "0", "gw_vox_schwelle": "-35", "gw_vox_nachlauf": "800",
     "gw_vorlauf": "300", "gw_haltezeit": "500", "gw_max_senden": "240", "gw_abfall": "400",

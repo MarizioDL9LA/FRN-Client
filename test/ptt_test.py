@@ -44,30 +44,29 @@ class Port:                                             # wie serial.Serial, mer
 
 
 echt, serial.Serial = serial.Serial, Port
-for leitung, um, vers, aus, an in (
-        ("RTS", 0, 0, (False, False), (True, False)), ("DTR", 0, 0, (False, False), (False, True)),
-        ("RTS", 1, 0, (True, False), (False, False)), ("RTS", 0, 1, (False, True), (True, True)),
-        ("RTS+DTR", 0, 0, (False, False), (True, True))):
+for leitung, um, aus, an in (
+        ("RTS", 0, (False, False), (True, False)), ("DTR", 0, (False, False), (False, True)),
+        ("RTS", 1, (True, False), (False, False)), ("DTR", 1, (False, True), (False, False))):
     e = {"gw_ptt": "seriell", "gw_ptt_port": "COM7", "gw_ptt_leitung": leitung, "gw_ptt_umgekehrt": str(um),
-         "gw_versorgung": str(vers), "gw_cos": "seriell", "gw_cos_port": "COM7", "gw_cos_leitung": "DCD"}
+         "gw_cos": "seriell", "gw_cos_port": "COM7", "gw_cos_leitung": "DSR"}
     p, c = pa.ptt_oeffnen(e), pa.cos_oeffnen(e)
     s = Port.alle[-1]
-    name = f"seriell {leitung} umgekehrt={um} Versorgung={vers}"
+    name = f"seriell {leitung} umgekehrt={um}"
     pruefe(name + ": beim Öffnen aus", s.beim_oeffnen, aus)
     p.setze(True)
     pruefe(name + ": ein", (s.rts, s.dtr), an)
     p.setze(False)
     pruefe(name + ": aus", (s.rts, s.dtr), aus)
-    s.cd = True
+    s.dsr = True
     pruefe(name + ": COS an derselben Schnittstelle", (c.lesen(), len(Port.alle)), (True, len(Port.alle)))
     p.zu()
     pruefe("bleibt offen, solange COS sie braucht", s.zu, False)
     c.zu()
     pruefe("danach geschlossen", s.zu, True)
-pruefe("nur ein Öffnen je Durchlauf", len(Port.alle), 5)
+pruefe("nur ein Öffnen je Durchlauf", len(Port.alle), 4)
 p = pa.ptt_oeffnen({"gw_ptt": "seriell", "gw_ptt_port": "COM8"})
 p.setze(True)
-pruefe("Voreinstellung tastet RTS und DTR", (Port.alle[-1].rts, Port.alle[-1].dtr), (True, True))
+pruefe("Voreinstellung tastet DTR", (Port.alle[-1].rts, Port.alle[-1].dtr), (False, True))
 p.setze(False)
 Port.alle[-1].weg = True
 try:

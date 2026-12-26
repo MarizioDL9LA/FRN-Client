@@ -5,7 +5,7 @@
 
 PTT (Ausgang), Einstellung gw_ptt:
   keine      nichts schalten (Funkgerät tastet selbst über seine VOX)
-  seriell    RS232 oder USB-Seriell (FTDI, Prolific, CH340, CP210x …) über RTS und/oder DTR
+  seriell    RS232 oder USB-Seriell (FTDI, Prolific, CH340, CP210x …) über RTS oder DTR
   pilotton   Dauerton auf dem rechten Kanal der Soundkarte (macht ton_ausgabe.py), Ton auf dem linken
   cm108      USB-Soundkarte bzw. Interface mit C-Media-Chip (CM108/CM119, SSS1621/1623, AIOC): GPIO 1 bis 4
   relais     USB-Relaiskarte mit CH340 (serielle Schnittstelle, Befehl A0 01 01 A2)
@@ -16,7 +16,7 @@ PTT (Ausgang), Einstellung gw_ptt:
 
 COS (Eingang), Einstellung gw_cos:
   vox        Tonpegel (macht gateway.py, braucht keine Hardware)
-  seriell    CTS, DSR, DCD oder RI
+  seriell    CTS oder DSR
   cm108      Lautstärke-Eingänge (VOL-/VOL+) oder GPIO des C-Media-Chips
   gpio       GPIO-Anschluss unter Linux
 
@@ -41,16 +41,16 @@ PTT_ARTEN = [("keine", "Keine (Funkgerät mit eigener VOX)"),
              ("cat", "CAT-Befehl (Icom, Kenwood, Yaesu …)"),
              ("rigctld", "Hamlib-Netzwerk (rigctld)")]
 COS_ARTEN = [("vox", "VOX (Tonpegel vom Funkgerät)"),
-             ("seriell", "Serielle Schnittstelle (CTS, DSR, DCD, RI)"),
+             ("seriell", "Serielle Schnittstelle (CTS, DSR)"),
              ("cm108", "USB-Soundinterface (CM108, CM119, AIOC …)")]
 if LINUX:
     PTT_ARTEN.append(("gpio", "GPIO-Anschluss (z. B. Raspberry Pi)"))
     COS_ARTEN.append(("gpio", "GPIO-Anschluss (z. B. Raspberry Pi)"))
 COS_ARTEN.append(("aus", "Aus (nur vom Netz zum Funk)"))
 
-# FRN-Interfaces tasten je nach Bauart über RTS oder DTR. Zusammen geschaltet passen beide ohne Umbau.
-SERIELL_PTT = [("RTS+DTR", "RTS und DTR zusammen"), ("RTS", "RTS (Pin 7)"), ("DTR", "DTR (Pin 4)")]
-SERIELL_COS = [("CTS", "CTS (Pin 8)"), ("DSR", "DSR (Pin 6)"), ("DCD", "DCD (Pin 1)"), ("RI", "RI (Pin 9)")]
+# Belegung wie bei FRN üblich: PTT an RTS oder DTR, Rauschsperre an CTS oder DSR
+SERIELL_PTT = [("DTR", "DTR (Pin 4)"), ("RTS", "RTS (Pin 7)")]
+SERIELL_COS = [("CTS", "CTS (Pin 8)"), ("DSR", "DSR (Pin 6)")]
 CM108_COS = [("VOLDN", "VOL- (üblich)"), ("VOLUP", "VOL+"), ("GPIO1", "GPIO 1"), ("GPIO2", "GPIO 2"),
              ("GPIO3", "GPIO 3"), ("GPIO4", "GPIO 4")]
 CAT_VORLAGEN = [("icom", "Icom (CI-V)"), ("kenwood", "Kenwood, Elecraft (TX; RX;)"),
@@ -294,17 +294,16 @@ class PttPilot:
 
 
 class PttSeriell:
-    def __init__(self, port, leitung, umgekehrt, versorgung=False):
-        self.leitungen = leitung.split("+")
+    def __init__(self, port, leitung, umgekehrt):
+        self.leitung = leitung
         self.umgekehrt = umgekehrt
-        aus = {n: umgekehrt if n in self.leitungen else versorgung for n in ("RTS", "DTR")}
+        aus = {n: umgekehrt and n == leitung for n in ("RTS", "DTR")}
         self.p = _Port.holen(port, rts=aus["RTS"], dtr=aus["DTR"])
         for n, wert in aus.items():        # falls die Schnittstelle schon offen war
             setattr(self.p.s, n.lower(), wert)
 
     def setze(self, an):
-        for n in self.leitungen:
-            setattr(self.p.s, n.lower(), bool(an) != self.umgekehrt)
+        setattr(self.p.s, self.leitung.lower(), bool(an) != self.umgekehrt)
         self.p.pruefen()
 
     def zu(self):
@@ -435,7 +434,7 @@ def ptt_oeffnen(e):
     port = e.get("gw_ptt_port", "")
     kanal = max(1, _zahl(e, "gw_ptt_kanal", 1))
     if art == "seriell":
-        p = PttSeriell(port, e.get("gw_ptt_leitung") or "RTS+DTR", um, e.get("gw_versorgung") == "1")
+        p = PttSeriell(port, e.get("gw_ptt_leitung") or "DTR", um)
     elif art == "pilotton":
         p = PttPilot()
     elif art == "cm108":
@@ -463,10 +462,9 @@ def ptt_oeffnen(e):
 
 # ---------------------------------------------------------------- COS (ohne VOX)
 class CosSeriell:
-    def __init__(self, port, leitung, umgekehrt, versorgung):
-        neu = port not in _Port.offen
-        self.p = _Port.holen(port, rts=versorgung and neu, dtr=versorgung and neu)
-        self.feld = {"CTS": "cts", "DSR": "dsr", "DCD": "cd", "RI": "ri"}[leitung]
+    def __init__(self, port, leitung, umgekehrt):
+        self.p = _Port.holen(port, rts=False, dtr=False)
+        self.feld = {"CTS": "cts", "DSR": "dsr"}[leitung]
         self.umgekehrt = umgekehrt
 
     def lesen(self):
@@ -513,8 +511,7 @@ def cos_oeffnen(e):
     art = e.get("gw_cos") or "vox"
     um = e.get("gw_cos_umgekehrt") == "1"
     if art == "seriell":
-        return CosSeriell(e.get("gw_cos_port", ""), e.get("gw_cos_leitung") or "CTS", um,
-                          e.get("gw_versorgung") == "1")
+        return CosSeriell(e.get("gw_cos_port", ""), e.get("gw_cos_leitung") or "CTS", um)
     if art == "cm108":
         return CosCm108(e.get("gw_cos_hid", ""), e.get("gw_cos_eingang") or "VOLDN", um)
     if art == "gpio":

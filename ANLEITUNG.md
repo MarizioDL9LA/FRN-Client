@@ -136,9 +136,8 @@ Damit verbindet der Client ein Funkgerät mit einem FRN-Raum: Was im Raum gespro
 **Soundkarte:** Frequenz eintragen (so sehen die anderen das Gateway), Ein- und Ausgang wählen, Pegel einstellen. Der Hochpass nimmt CTCSS-Töne und Brummen heraus.
 
 **Sendetaste (PTT):**
-- **Serielle Schnittstelle:** RS232, Schnittstellenkarten und USB-Seriell (FTDI, Prolific, CH340, CP210x), über RTS, DTR oder beide.
-  - Belegung am 9-poligen Stecker, passend zu den üblichen FRN-Interfaces: PTT an RTS (Pin 7) oder DTR (Pin 4), Masse Pin 5, Rauschsperre an CTS (Pin 8) oder DSR (Pin 6). Voreingestellt ist „RTS und DTR zusammen“, beim Senden eingeschaltet. Damit passen beide Bauarten.
-  - Braucht das Interface eine der beiden Leitungen dauernd als Versorgung: nur die PTT-Leitung wählen und „Freie Leitungen als Versorgung“ einschalten.
+- **Serielle Schnittstelle:** RS232, Schnittstellenkarten und USB-Seriell (FTDI, Prolific, CH340, CP210x), über RTS oder DTR.
+  - Belegung am 9-poligen Stecker, passend zu den üblichen FRN-Interfaces: PTT an RTS (Pin 7) oder DTR (Pin 4), Masse Pin 5, Rauschsperre an CTS (Pin 8) oder DSR (Pin 6). Voreingestellt sind DTR und CTS; tastet das Interface nicht, die andere Leitung wählen.
   - Sendet das Funkgerät dauernd und hört beim Tasten auf: „Umgekehrt“ einschalten.
 - **Pilotton:** für Interfaces, die nur an der Soundkarte hängen. Beim Senden liegt auf dem rechten Kanal ein Dauerton (2000 Hz), der die PTT schaltet; der Ton fürs Funkgerät kommt nur links. Den Ausgang dafür laut genug stellen.
 - **USB-Soundinterface:** Interfaces mit CM108/CM119 und das AIOC-Kabel (GPIO 1 bis 4, üblich ist 3).
@@ -148,7 +147,7 @@ Damit verbindet der Client ein Funkgerät mit einem FRN-Raum: Was im Raum gespro
 - **GPIO:** nur Linux, z. B. Raspberry Pi.
 - **Keine:** das Funkgerät sendet über seine eigene VOX.
 
-**Rauschsperre:** Über **VOX** (Tonpegel, braucht nur die Soundkarte) oder über ein **COS-Signal** des Funkgeräts an der seriellen Schnittstelle (CTS, DSR, DCD, RI), am CM108-Interface oder an GPIO. Bei VOX muss die Rauschsperre am Funkgerät geschlossen sein, sonst geht das Rauschen in den Raum.
+**Rauschsperre:** Über **VOX** (Tonpegel, braucht nur die Soundkarte) oder über ein **COS-Signal** des Funkgeräts an der seriellen Schnittstelle (CTS, DSR), am CM108-Interface oder an GPIO. Bei VOX muss die Rauschsperre am Funkgerät geschlossen sein, sonst geht das Rauschen in den Raum.
 
 **Zeiten:** *PTT-Vorlauf* (Zeit zwischen PTT und Ton), *PTT-Haltezeit* (PTT bleibt nach dem Ton noch an), *Empfang sperren* (kurz nach dem Senden nicht auf den Empfänger hören) und die längste Sendezeit. Vom Funk in den Raum gilt immer die Grenze von 3 Minuten.
 
