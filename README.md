@@ -1,11 +1,11 @@
 # FRN-Client für Windows, macOS, Linux und Android
 
 > [!IMPORTANT]
-> **Stand Dezember 2026: Version 0.1.31 bleibt jetzt erst einmal so bestehen.** Für Rückmeldungen bin ich dankbar. Ich sammle sie und bringe nicht mehr für jede Kleinigkeit eine neue Version heraus, sondern nur noch ab und zu, vielleicht alle paar Wochen, vielleicht auch nur einmal im Jahr.
+> **Stand Dezember 2026:** Version 0.1.31 bleibt jetzt erst einmal so bestehen. Für Rückmeldungen bin ich dankbar. Ich sammle sie und arbeite sie gebündelt ab, statt für jede Kleinigkeit eine neue Version herauszubringen. Updates gibt es alle paar Wochen, und wenn es dringend ist, auch zeitnah. Der Client ist ein privates Projekt in meiner Freizeit, deshalb geht es so schnell voran, wie Zeit und Beruf es zulassen. Danke für euer Verständnis und viel Spaß beim Funken!
 >
-> **As of December 2026: version 0.1.31 will stay as it is for now.** I am grateful for feedback. I collect it and will no longer release a new version for every small issue, only now and then, perhaps every few weeks, perhaps only once a year.
+> **As of December 2026:** version 0.1.31 will stay as it is for now. I am grateful for feedback. I collect it and work through it in batches instead of releasing a new version for every small issue. Updates come every few weeks, and sooner if something is urgent. The client is a private project in my spare time, so things move as fast as my time and job allow. Thank you for your understanding, and have fun on the air!
 >
-> **Diciembre de 2026: la versión 0.1.31 se queda así por ahora.** Agradezco cualquier comentario. Los recojo y ya no publicaré una versión nueva por cada pequeño problema, solo de vez en cuando, quizá cada pocas semanas, quizá solo una vez al año.
+> **Diciembre de 2026:** la versión 0.1.31 se queda así por ahora. Agradezco cualquier comentario. Los recojo y los resuelvo por bloques, en lugar de publicar una versión nueva por cada pequeño problema. Habrá actualizaciones cada pocas semanas y, si algo es urgente, antes. El cliente es un proyecto privado que hago en mi tiempo libre, así que avanza tan rápido como me lo permiten el tiempo y el trabajo. ¡Gracias por vuestra comprensión y que disfrutéis en el aire!
 
 Kostenloser **FRN-Client** für das **Free Radio Network (FRN)** mit moderner Oberfläche: hören, sprechen und chatten am PC, am Mac, auf dem Handy, auf dem Tablet und auf Android-Funkgeräten. Von DL9LA.
 
