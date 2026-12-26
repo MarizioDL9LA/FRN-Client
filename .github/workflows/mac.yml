@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   bau:
-    runs-on: macos-15            # Apple-Chip (arm64), wie das bisherige Mac-Paket
+    # Rechner mit Apple-Chip sind bei GitHub kaum frei; darum auf Intel bauen und für den Apple-Chip (arm64) ausgeben
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -19,15 +20,32 @@ jobs:
           curl -sSfL -o /tmp/py.pkg https://www.python.org/ftp/python/3.13.17/python-3.13.17-macos11.pkg
           sudo installer -pkg /tmp/py.pkg -target / > /dev/null
           /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -V
-      - name: libgsm-Quelle laden
+      - name: Bauumgebung (cffi für beide Prozessoren zusammenfügen)
+        run: |
+          P=/Library/Frameworks/Python.framework/Versions/3.13/bin/python3
+          $P -m venv bau-venv
+          bau-venv/bin/python -m pip install -q --upgrade pip pyinstaller "pyside6-essentials==6.12.1" "sounddevice==0.5.6" "cffi==2.1.1" "pyserial==3.5"
+          bau-venv/bin/python -m pip download -q --no-deps --only-binary=:all: --platform macosx_11_0_arm64 --python-version 3.13 "cffi==2.1.1" -d /tmp/arm
+          mkdir /tmp/arm/x && unzip -q /tmp/arm/cffi-*.whl -d /tmp/arm/x
+          SO=$(ls bau-venv/lib/python3.13/site-packages/_cffi_backend*.so)
+          lipo -create "$SO" /tmp/arm/x/_cffi_backend*.so -output /tmp/cffi.so && mv /tmp/cffi.so "$SO"
+          lipo -info "$SO"
+      - name: libgsm für arm64 bauen
         run: |
           curl -sSfL -o /tmp/gsm.tar.gz http://deb.debian.org/debian/pool/main/libg/libgsm/libgsm_1.0.22.orig.tar.gz
           echo "f0072e91f6bb85a878b2f6dbf4a0b7c850c4deb8049d554c65340b3bf69df0ac  /tmp/gsm.tar.gz" | shasum -a 256 -c
+          G=$(mktemp -d); tar -C "$G" -xzf /tmp/gsm.tar.gz; GD=$(ls -d "$G"/gsm-*)
+          cc -arch arm64 -mmacosx-version-min=11.0 -O2 -dynamiclib -DWAV49 -DSASR -DNeedFunctionPrototypes=1 -I"$GD/inc" \
+            "$GD"/src/{add,code,debug,decode,long_term,lpc,preprocess,rpe,gsm_destroy,gsm_decode,gsm_encode,gsm_explode,gsm_implode,gsm_create,gsm_print,gsm_option,short_term,table}.c \
+            -install_name @rpath/libgsm.dylib -o libgsm.dylib
+          lipo -info libgsm.dylib
       - name: Bauen
         run: |
-          GSM_QUELLE=/tmp/gsm.tar.gz bash bau/build_mac.sh
+          PYI_EXTRA="--target-arch arm64" bash bau/build_mac.sh
           shasum -a 256 FRN-Client-*-macOS.dmg
           bau-venv/bin/python -m pip list
+          find dist/FRN-Client.app -type f \( -name "*.so" -o -name "*.dylib" \) -exec lipo -archs {} \; | sort | uniq -c
+          lipo -archs dist/FRN-Client.app/Contents/MacOS/FRN-Client
       - uses: actions/upload-artifact@v5
         with:
           name: Mac
