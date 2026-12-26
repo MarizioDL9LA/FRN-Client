@@ -713,12 +713,6 @@ class EinstellungenDialog(QDialog):
         if gewaehlt and self.seriell.findData(gewaehlt) < 0:
             self.seriell.addItem(gewaehlt, gewaehlt)     # gerade nicht eingesteckt
         self.seriell.setCurrentIndex(max(0, self.seriell.findData(gewaehlt)))
-        self.leitung = QComboBox()
-        for name, pin in zip(sprechtaste_extern.LEITUNGEN, ("8", "6", "1", "9")):
-            self.leitung.addItem(f"{name} (Pin {pin})", name)
-        self.leitung.setCurrentIndex(max(0, self.leitung.findData(e.get("ptt_leitung") or "CTS")))
-        self.ptt_umgekehrt = QCheckBox("Umgekehrt (Taster öffnet beim Drücken)")
-        self.ptt_umgekehrt.setChecked(e.get("ptt_umgekehrt", "0") == "1")
         self.modus = QComboBox()
         self.modus.addItems(["Gedrückt halten", "Einrasten (drücken = an, nochmal = aus)"])
         self.modus.setCurrentIndex(1 if e.get("sprechtaste_umschalten", "0") == "1" else 0)
@@ -747,11 +741,8 @@ class EinstellungenDialog(QDialog):
         form.addRow("Verhalten:", self.modus)
         form.addRow(QLabel("<b>Taster an serieller Schnittstelle</b> (RS232 oder USB-Seriell)"))
         form.addRow("Schnittstelle:", self.seriell)
-        form.addRow("Eingang:", self.leitung)
-        form.addRow("", self.ptt_umgekehrt)
-        hinweis3 = QLabel("DTR (Pin 4) und RTS (Pin 7) werden eingeschaltet. Den Taster zwischen DTR "
-                          "oder RTS und den gewählten Eingang schalten (9-poliger Stecker). "
-                          "Verhalten wie bei der Taste oben.")
+        hinweis3 = QLabel("Taster zwischen Pin 7 (RTS) und Pin 8 (CTS) am 9-poligen Stecker, wie bei den "
+                          "üblichen FRN-Interfaces. Verhalten wie bei der Taste oben.")
         hinweis3.setWordWrap(True)
         form.addRow("", hinweis3)
         reiter.addTab(seite, "Sprechtaste")
@@ -1158,8 +1149,6 @@ class EinstellungenDialog(QDialog):
                  sprechtaste_code=str(self.taste.code),
                  sprechtaste_nativ=str(self.taste.nativ),
                  ptt_seriell=self.seriell.currentData() or "",
-                 ptt_leitung=self.leitung.currentData() or "CTS",
-                 ptt_umgekehrt="1" if self.ptt_umgekehrt.isChecked() else "0",
                  sprechtaste_umschalten="1" if self.modus.currentIndex() == 1 else "0",
                  passwort=self.passwort.text().strip().upper(),
                  schriftgroesse=str(self.schrift.value()),
@@ -3053,9 +3042,8 @@ class Hauptfenster(QMainWindow):
         elif port:
             try:
                 self._taste_seriell = sprechtaste_extern.seriell_starten(
-                    port, self.e.get("ptt_leitung") or "CTS", self.e.get("ptt_umgekehrt") == "1",
-                    lambda an: self.bruecke.ereignis.emit("ext_taste", ("Seriell", an)))
-                self._ereignis_merken(f"Sprechtaster an {port} bereit ({self.e.get('ptt_leitung') or 'CTS'})", "Info")
+                    port, lambda an: self.bruecke.ereignis.emit("ext_taste", ("Seriell", an)))
+                self._ereignis_merken(f"Sprechtaster an {port} bereit (RTS/CTS)", "Info")
             except Exception as f:
                 self.chat_hinweis(f"Sprechtaster an {port} nicht verfügbar: {f}")
 

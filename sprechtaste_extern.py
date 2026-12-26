@@ -10,9 +10,8 @@ Taste im Hintergrund:
   Linux    XQueryKeymap über X11/XWayland (unter reinem Wayland nur, solange ein X-Fenster vorne ist)
 Die Taste wird nicht abgefangen, andere Programme bekommen sie weiter.
 
-Serielle Schnittstelle (RS232 intern, USB-Seriell z. B. FTDI, Prolific, CH340):
-  DTR und RTS werden eingeschaltet und dienen als Versorgung für den Taster. Der Taster verbindet
-  sie mit einer Eingangsleitung: CTS (Pin 8 am 9-poligen Stecker), DSR (Pin 6), DCD (Pin 1) oder RI (Pin 9).
+Serielle Schnittstelle (RS232 intern, USB-Seriell z. B. FTDI, Prolific, CH340), Belegung wie bei
+den üblichen FRN-Interfaces: Taster zwischen RTS (Pin 7) und CTS (Pin 8).
 """
 import ctypes
 import ctypes.util
@@ -167,9 +166,6 @@ def taste_starten(qt_code, nativ, melde):
 
 
 # ---------------------------------------------------------------- serielle Schnittstelle
-LEITUNGEN = ("CTS", "DSR", "DCD", "RI")
-
-
 def serielle_ports():
     """Liste (Gerätename, Beschreibung) der vorhandenen seriellen Schnittstellen."""
     try:
@@ -180,18 +176,19 @@ def serielle_ports():
         return []
 
 
-def seriell_starten(port, leitung, umgekehrt, melde):
+def seriell_starten(port, melde):
+    """Taster wie bei den üblichen FRN-Interfaces: RTS (Pin 7) liefert die Spannung,
+    gedrückt verbindet er sie mit CTS (Pin 8)."""
     import serial
     s = serial.Serial()
     s.port = port
     s.baudrate = 9600
-    s.dtr = True                 # Versorgung für den Taster
     s.rts = True
+    s.dtr = False
     s.open()
-    feld = {"CTS": "cts", "DSR": "dsr", "DCD": "cd", "RI": "ri"}[leitung]
 
     def lesen():
-        return getattr(s, feld) != bool(umgekehrt)
+        return s.cts
     t = _Abfrage(lesen, melde)
     t.schnittstelle = s
     alt_stopp = t.stopp
