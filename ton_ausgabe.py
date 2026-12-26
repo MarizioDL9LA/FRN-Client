@@ -44,13 +44,28 @@ TONWEG = ("ALSA (Ersatz: 48000 Hz" + (", PulseAudio/PipeWire)" if PULSE else ")"
 LINUX = sys.platform.startswith("linux")
 
 
+GERAETE_SPERRE = threading.Lock()        # Töne spielen nicht, während die Geräteliste neu gelesen wird
+
+
+def neu_einlesen():
+    """Geräteliste von PortAudio neu lesen. PortAudio merkt sich die Geräte beim Programmstart;
+    war das Standardgerät da noch nicht bereit oder hat Windows es inzwischen gewechselt,
+    lässt es sich sonst bis zum Neustart nicht mehr öffnen. Nur aufrufen, wenn kein Tonstrom offen ist."""
+    with GERAETE_SPERRE:
+        try:
+            sd._terminate()
+            sd._initialize()
+        except Exception:
+            pass
+
+
 def _wege(geraet):
     """Moegliche Wege fuer ein Geraet, bester zuerst: (Ausgabeklasse, Eingabeklasse, Geraeterate).
     Unter Linux zuerst ALSA mit 8000 Hz (dann rechnet ALSA/PipeWire mit gutem Filter um, Klang wie
     Mac/Windows); geht das nicht, ALSA mit 48000 Hz und eigener Umrechnung; zuletzt PulseAudio."""
-    wege = [(sd.RawOutputStream, sd.RawInputStream, RATE)]
+    wege = [(sd.RawOutputStream, sd.RawInputStream, RATE),
+            (sd.RawOutputStream, sd.RawInputStream, 48000)]   # Ersatz, falls ein Gerät 8000 Hz ablehnt
     if LINUX:
-        wege.append((sd.RawOutputStream, sd.RawInputStream, 48000))
         if PULSE and not geraet:
             wege.append((ton_pulse.RawOutputStream, ton_pulse.RawInputStream, RATE))
     return wege

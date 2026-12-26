@@ -18,6 +18,7 @@ SPRACHE = "de"
 
 # (Deutsch, Englisch, Spanisch)
 _WOERTER = [
+    ("Ton wieder verfügbar.", "Sound available again.", "Sonido disponible de nuevo."),
     # --- Gateway-Betrieb
     ("Gateway-Betrieb einschalten (Funkgerät mit dem FRN-Raum verbinden)", "Enable gateway mode (connect a radio to the FRN room)", "Activar el modo pasarela (conectar una radio con la sala FRN)"),
     ("Soundkarte", "Sound card", "Tarjeta de sonido"),
@@ -602,6 +603,9 @@ _MUSTER = [
     ("{}  – nicht erreichbar, neuer Versuch gleich", "{0}  – not reachable, retrying shortly",
      "{0}  – no accesible, se reintentará enseguida"),
     ("{}  – Serverliste wird geladen …", "{0}  – loading server list …", "{0}  – cargando lista de servidores …"),
+    ("Ton nicht verfügbar: {} Der Client versucht es alle paar Sekunden weiter.",
+     "Sound not available: {0} The client keeps trying every few seconds.",
+     "Sonido no disponible: {0} El cliente lo sigue intentando cada pocos segundos."),
     ("Ton nicht verfügbar: {}", "Sound not available: {0}", "Sonido no disponible: {0}"),
     ("Verbinde mit {}:{}, Raum {} …", "Connecting to {0}:{1}, room {2} …", "Conectando con {0}:{1}, sala {2} …"),
     ("Anmeldung nicht möglich:\n{}", "Login not possible:\n{0}", "No es posible iniciar sesión:\n{0}"),

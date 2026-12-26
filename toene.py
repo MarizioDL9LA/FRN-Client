@@ -115,13 +115,14 @@ class Toene:
                         rate = 48000
                     s = Aus(samplerate=rate, channels=kanaele, dtype="int16", device=geraet)
                     return s, pcm, rate
-                s, pcm, rate = ton_ausgabe._mit_ersatz(oeffnen, geraet)
-                pcm += struct.pack("<h", 0) * kanaele * int(rate * 0.05)
-                block = 2 * kanaele * (rate // 20)           # 50 ms, damit QRT sofort abbricht
-                with s:                                    # startet den Strom
-                    for i in range(0, len(pcm), block):
-                        if self.stumm():
-                            break
-                        s.write(pcm[i:i + block])
+                with ton_ausgabe.GERAETE_SPERRE:
+                    s, pcm, rate = ton_ausgabe._mit_ersatz(oeffnen, geraet)
+                    pcm += struct.pack("<h", 0) * kanaele * int(rate * 0.05)
+                    block = 2 * kanaele * (rate // 20)           # 50 ms, damit QRT sofort abbricht
+                    with s:                                    # startet den Strom
+                        for i in range(0, len(pcm), block):
+                            if self.stumm():
+                                break
+                            s.write(pcm[i:i + block])
             except Exception:
                 pass

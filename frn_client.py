@@ -1328,6 +1328,9 @@ class Hauptfenster(QMainWindow):
         self.farbmodus(self.e.get("farbmodus") or farbmodi.STANDARD_MODUS)
         self._ton_starten()
         self._gateway_starten()
+        self._ton_timer = QTimer(self)
+        self._ton_timer.timeout.connect(self._ton_wache)
+        self._ton_timer.start(3000)
         self.uhr = QTimer(self)
         self.uhr.timeout.connect(self._takt)
         self.uhr.start(200)
@@ -1918,7 +1921,7 @@ class Hauptfenster(QMainWindow):
             if getattr(self, "_rxtx_modus", "ruhe") in ("ruhe", "warte"):
                 self._rxtx(getattr(self, "_rxtx_modus", "ruhe"))
 
-    def _ton_starten(self):
+    def _ton_starten(self, leise=False):
         try:
             self.ton = Ton(lambda art, wert: self.bruecke.ereignis.emit("pegel_" + art, wert),
                            self.e.get("eingabe_geraet"), self.e.get("ausgabe_geraet"),
@@ -1926,7 +1929,25 @@ class Hauptfenster(QMainWindow):
             self.ton.verstaerkung = mikro_faktor(self.e)
         except Exception as fehler:
             self.ton = None
-            self.chat_hinweis(f"Ton nicht verfügbar: {fehler}")
+            if not leise:
+                self.chat_hinweis(f"Ton nicht verfügbar: {fehler} Der Client versucht es alle paar Sekunden weiter.")
+
+    def _ton_wache(self):
+        """Fehlt der Ton (Gerät beim Start nicht bereit, abgezogen, von Windows gewechselt),
+        im laufenden Betrieb weiter versuchen und die Sprechtaste ohne Neustart freigeben."""
+        if self.ton is not None or QApplication.activeModalWidget() is not None:
+            return
+        if self.gateway is None:                   # Gateway hält eigene Tonströme offen
+            import ton_ausgabe
+            ton_ausgabe.neu_einlesen()
+        self._ton_starten(leise=True)
+        if self.ton is None:
+            return
+        if self.gateway:
+            self.ton.mithoerer = self.gateway.netz_ton
+        verbunden = bool(self.client and self.client.lauf)
+        self.sprechtaste.setEnabled(verbunden and self.status.currentIndex() == 0)
+        self.chat_hinweis("Ton wieder verfügbar.")
 
     # ---------- Gateway-Betrieb
     def _gateway_an(self):
@@ -2124,10 +2145,7 @@ class Hauptfenster(QMainWindow):
             self.gateway.spiele("verbunden")
         self.toene.spiele("verbunden")
         self.verbinden_knopf.setText("Trennen")
-        if self.ton is None:                     # Ton beim Start nicht bekommen: jetzt noch einmal versuchen
-            self._ton_starten()
-            if self.ton is not None and self.gateway:
-                self.ton.mithoerer = self.gateway.netz_ton
+        self._ton_wache()                        # Ton beim Start nicht bekommen: jetzt gleich noch einmal
         self.sprechtaste.setEnabled(self.ton is not None and self.status.currentIndex() == 0)
         self.status.setEnabled(True)
         self.statusBar().showMessage(f"Verbunden mit {host}:{port}, Raum {self.client.raum}")
