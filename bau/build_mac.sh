@@ -43,6 +43,8 @@ find dist/FRN-Client.app -name "*.dll" -delete
 # Qt-Uebersetzungen: nur die fuer Deutsch und Spanisch (Englisch ist eingebaut)
 find dist/FRN-Client.app -path '*translations/*.qm' ! -name 'qtbase_de.qm' ! -name 'qtbase_es.qm' -delete
 # ohne Apple-Zertifikat: wenigstens ad-hoc signieren (sonst verweigert macOS den Start)
+# X11 braucht der Mac nicht (nur Linux-Sprechtaste); falls doch etwas hineingeraten ist: entfernen
+find dist/FRN-Client.app \( -name 'libX11*' -o -name 'libxcb*' -o -name 'libXau*' -o -name 'libXdmcp*' \) -exec rm -f {} +
 codesign --force --deep --sign - dist/FRN-Client.app
 # DMG mit Verknuepfung zum Programme-Ordner
 rm -rf dmg && mkdir dmg && cp -R dist/FRN-Client.app dmg/ && ln -s /Applications dmg/Programme

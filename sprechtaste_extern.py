@@ -99,7 +99,8 @@ def _abfrage_mac(code):
 
 
 def _abfrage_x11(code):
-    name = ctypes.util.find_library("X11") or "libX11.so.6"
+    x11 = "X" + "11"         # Name zusammengesetzt, damit der Mac-Bau keine X11-Bibliothek einpackt
+    name = ctypes.util.find_library(x11) or "lib" + x11 + ".so.6"
     x = ctypes.cdll.LoadLibrary(name)
     x.XOpenDisplay.restype = ctypes.c_void_p
     x.XOpenDisplay.argtypes = [ctypes.c_char_p]
