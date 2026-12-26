@@ -24,12 +24,13 @@ jobs:
         run: |
           P=/Library/Frameworks/Python.framework/Versions/3.13/bin/python3
           $P -m venv bau-venv
-          bau-venv/bin/python -m pip install -q --upgrade pip pyinstaller "pyside6-essentials==6.12.1" "sounddevice==0.5.6" "cffi==2.1.1" "pyserial==3.5"
-          bau-venv/bin/python -m pip download -q --no-deps --only-binary=:all: --platform macosx_11_0_arm64 --python-version 3.13 "cffi==2.1.1" -d /tmp/arm
-          mkdir /tmp/arm/x && unzip -q /tmp/arm/cffi-*.whl -d /tmp/arm/x
-          SO=$(ls bau-venv/lib/python3.13/site-packages/_cffi_backend*.so)
-          lipo -create "$SO" /tmp/arm/x/_cffi_backend*.so -output /tmp/cffi.so && mv /tmp/cffi.so "$SO"
-          lipo -info "$SO"
+          bau-venv/bin/python -m pip install -q --upgrade pip pyinstaller "pyside6-essentials==6.12.1" "sounddevice==0.5.6" "cffi==2.1.1" "pyserial==3.5" "hidapi==0.15.0"
+          bau-venv/bin/python -m pip download -q --no-deps --only-binary=:all: --platform macosx_11_0_arm64 --python-version 3.13 "cffi==2.1.1" "hidapi==0.15.0" -d /tmp/arm
+          mkdir /tmp/arm/x && for w in /tmp/arm/*.whl; do unzip -q -o "$w" -d /tmp/arm/x; done
+          SP=bau-venv/lib/python3.13/site-packages
+          for n in _cffi_backend hid; do
+            SO=$(ls $SP/$n.*.so); lipo -create "$SO" /tmp/arm/x/$n.*.so -output /tmp/zus.so && mv /tmp/zus.so "$SO"; lipo -info "$SO"
+          done
       - name: libgsm für arm64 bauen
         run: |
           curl -sSfL -o /tmp/gsm.tar.gz http://deb.debian.org/debian/pool/main/libg/libgsm/libgsm_1.0.22.orig.tar.gz
