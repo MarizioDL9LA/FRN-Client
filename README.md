@@ -4,6 +4,10 @@ Kostenloser **FRN-Client** für das **Free Radio Network (FRN)** mit moderner Ob
 
 **[Neueste Version herunterladen](https://github.com/MarizioDL9LA/FRN-Client/releases/latest)** (Windows, macOS, Linux, Android)
 
+> **Stand Dezember 2026:** Version 0.1.31 bleibt jetzt erst einmal so bestehen. Für Rückmeldungen bin ich dankbar. Ich sammle sie und bringe nicht mehr für jede Kleinigkeit eine neue Version heraus, sondern nur noch ab und zu, vielleicht alle paar Wochen, vielleicht auch nur einmal im Jahr.
+> *As of December 2026: version 0.1.31 will stay as it is for now. I am grateful for feedback. I collect it and will no longer release a new version for every small issue, only now and then, perhaps every few weeks, perhaps only once a year.*
+> *Diciembre de 2026: la versión 0.1.31 se queda así por ahora. Agradezco cualquier comentario. Los recojo y ya no publicaré una versión nueva por cada pequeño problema, solo de vez en cuando, quizá cada pocas semanas, quizá solo una vez al año.*
+
 **English:** Free **FRN client** for the **Free Radio Network** on Windows, Mac, Linux and Android. Listen, talk and chat from your PC, phone or tablet. Interface in English, German and Spanish. [Download the latest version](https://github.com/MarizioDL9LA/FRN-Client/releases/latest).
 
 **Español:** **Cliente FRN** gratuito para la **Free Radio Network** en Windows, Mac, Linux y Android. Escucha, habla y chatea desde el PC, el móvil o la tableta. Interfaz en español, inglés y alemán. [Descargar la última versión](https://github.com/MarizioDL9LA/FRN-Client/releases/latest).
