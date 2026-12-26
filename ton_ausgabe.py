@@ -177,8 +177,10 @@ PILOT_PEGEL = 32000
 
 
 class TonAusgabe:
-    def __init__(self, geraet=None, lautstaerke=1.0, pilot=False):
-        """pilot: Stereo öffnen, links der Ton, rechts ein Pilotton, solange pilot_an gesetzt ist."""
+    def __init__(self, geraet=None, lautstaerke=1.0, pilot=False, pilot_links=False):
+        """pilot: Stereo öffnen, links der Ton, rechts ein Pilotton, solange pilot_an gesetzt ist.
+        pilot_links: Kanäle vertauscht."""
+        self._ton_kanal = 1 if pilot_links else 0
         self.pilot_an = False
         self._pilot_i = 0
         self.puffer = bytearray()
@@ -216,12 +218,12 @@ class TonAusgabe:
         links = bytearray(frames * 2)
         self._rueckruf(links, frames, zeit, status)
         stereo = array.array("h", bytes(frames * 4))
-        stereo[::2] = array.array("h", bytes(links))
+        stereo[self._ton_kanal::2] = array.array("h", bytes(links))
         if self.pilot_an:
             n = len(self._pilot)
             i = self._pilot_i
             ganz = self._pilot * (frames // n + 2)
-            stereo[1::2] = array.array("h", ganz[i:i + frames])
+            stereo[1 - self._ton_kanal::2] = array.array("h", ganz[i:i + frames])
             self._pilot_i = (i + frames) % n
         else:
             self._pilot_i = 0

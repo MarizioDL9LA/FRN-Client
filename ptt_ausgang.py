@@ -16,7 +16,7 @@ PTT (Ausgang), Einstellung gw_ptt:
 
 COS (Eingang), Einstellung gw_cos:
   vox        Tonpegel (macht gateway.py, braucht keine Hardware)
-  seriell    CTS oder DSR
+  seriell    CTS, DSR, DCD oder RI
   cm108      Lautstärke-Eingänge (VOL-/VOL+) oder GPIO des C-Media-Chips
   gpio       GPIO-Anschluss unter Linux
 
@@ -41,7 +41,7 @@ PTT_ARTEN = [("keine", "Keine (Funkgerät mit eigener VOX)"),
              ("cat", "CAT-Befehl (Icom, Kenwood, Yaesu …)"),
              ("rigctld", "Hamlib-Netzwerk (rigctld)")]
 COS_ARTEN = [("vox", "VOX (Tonpegel vom Funkgerät)"),
-             ("seriell", "Serielle Schnittstelle (CTS, DSR)"),
+             ("seriell", "Serielle Schnittstelle (CTS, DSR, DCD, RI)"),
              ("cm108", "USB-Soundinterface (CM108, CM119, AIOC …)")]
 if LINUX:
     PTT_ARTEN.append(("gpio", "GPIO-Anschluss (z. B. Raspberry Pi)"))
@@ -50,7 +50,9 @@ COS_ARTEN.append(("aus", "Aus (nur vom Netz zum Funk)"))
 
 # Belegung wie bei FRN üblich: PTT an RTS oder DTR, Rauschsperre an CTS oder DSR
 SERIELL_PTT = [("DTR", "DTR (Pin 4)"), ("RTS", "RTS (Pin 7)")]
-SERIELL_COS = [("CTS", "CTS (Pin 8)"), ("DSR", "DSR (Pin 6)")]
+SERIELL_COS = [("CTS", "CTS (Pin 8)"), ("DSR", "DSR (Pin 6)"), ("DCD", "DCD (Pin 1)"), ("RI", "RI (Pin 9)")]
+FREIE_LEITUNG = [("aus", "Aus"), ("an", "Dauernd an (Versorgung für das Interface)"),
+                 ("funk", "An, solange der Funk in den Raum geht"), ("verbunden", "An, solange der Server verbunden ist")]
 CM108_COS = [("VOLDN", "VOL- (üblich)"), ("VOLUP", "VOL+"), ("GPIO1", "GPIO 1"), ("GPIO2", "GPIO 2"),
              ("GPIO3", "GPIO 3"), ("GPIO4", "GPIO 4")]
 CAT_VORLAGEN = [("icom", "Icom (CI-V)"), ("kenwood", "Kenwood, Elecraft (TX; RX;)"),
@@ -294,10 +296,12 @@ class PttPilot:
 
 
 class PttSeriell:
-    def __init__(self, port, leitung, umgekehrt):
-        self.leitung = leitung
+    def __init__(self, port, leitung, umgekehrt, frei="aus"):
+        """frei: was die andere der beiden Ausgangsleitungen macht (siehe FREIE_LEITUNG)."""
+        self.leitung, self.frei, self.frei_an = leitung, frei, frei == "an"
+        self.andere = "DTR" if leitung == "RTS" else "RTS"
         self.umgekehrt = umgekehrt
-        aus = {n: umgekehrt and n == leitung for n in ("RTS", "DTR")}
+        aus = {n: umgekehrt if n == leitung else self.frei_an for n in ("RTS", "DTR")}
         self.p = _Port.holen(port, rts=aus["RTS"], dtr=aus["DTR"])
         for n, wert in aus.items():        # falls die Schnittstelle schon offen war
             setattr(self.p.s, n.lower(), wert)
@@ -305,6 +309,12 @@ class PttSeriell:
     def setze(self, an):
         setattr(self.p.s, self.leitung.lower(), bool(an) != self.umgekehrt)
         self.p.pruefen()
+
+    def anzeige(self, funk, verbunden):
+        an = {"an": True, "funk": funk, "verbunden": verbunden}.get(self.frei, False)
+        if an != self.frei_an:
+            self.frei_an = an
+            setattr(self.p.s, self.andere.lower(), an)
 
     def zu(self):
         self.p.loslassen()
@@ -434,7 +444,7 @@ def ptt_oeffnen(e):
     port = e.get("gw_ptt_port", "")
     kanal = max(1, _zahl(e, "gw_ptt_kanal", 1))
     if art == "seriell":
-        p = PttSeriell(port, e.get("gw_ptt_leitung") or "DTR", um)
+        p = PttSeriell(port, e.get("gw_ptt_leitung") or "DTR", um, e.get("gw_frei") or "aus")
     elif art == "pilotton":
         p = PttPilot()
     elif art == "cm108":
@@ -464,7 +474,7 @@ def ptt_oeffnen(e):
 class CosSeriell:
     def __init__(self, port, leitung, umgekehrt):
         self.p = _Port.holen(port, rts=False, dtr=False)
-        self.feld = {"CTS": "cts", "DSR": "dsr"}[leitung]
+        self.feld = {"CTS": "cts", "DSR": "dsr", "DCD": "cd", "RI": "ri"}[leitung]
         self.umgekehrt = umgekehrt
 
     def lesen(self):

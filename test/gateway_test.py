@@ -5,6 +5,7 @@ import array
 import math
 import os
 import pty
+import random
 import subprocess
 import sys
 import threading
@@ -266,6 +267,69 @@ if an_l and an_r:
     pruefe("Pilotton ohne Lücke", len(an_r) == (an_r[-1] - an_r[0]) // 160 + 1)
     pruefe("rechts 2000 Hz, links 700 Hz", abs(frequenz(re[an_r[0] + 800:an_r[-1] - 800]) - 2000) < 30
            and abs(frequenz(li[an_l[0] + 1600:an_l[-1] - 1600]) - 700) < 15)
+
+log("--- 8. DTMF, Töne in den Raum, Ton am Anfang, Pause")
+
+
+def dtmf(text, ton=0.1, pause=0.08, laut=6000, rauschen=0):
+    zuf = random.Random(1)
+    a = array.array("h", bytes(2 * 1600))
+    for z in text:
+        i = next(i for i, t in enumerate(gateway.Dtmf.TASTEN) if z in t)
+        f1, f2 = gateway.Dtmf.ZEILEN[i], gateway.Dtmf.SPALTEN[gateway.Dtmf.TASTEN[i].index(z)]
+        a.extend(int(laut * (math.sin(2 * math.pi * f1 * n / 8000) + math.sin(2 * math.pi * f2 * n / 8000)))
+                 for n in range(int(8000 * ton)))
+        a.extend([0] * int(8000 * pause))
+    return array.array("h", [max(-32768, min(32767, x + int(zuf.gauss(0, rauschen)))) for x in a])
+
+
+def erkannt(a):
+    d = gateway.Dtmf()
+    return "".join(d(a[i:i + 400]) for i in range(0, len(a), 400))
+
+
+alle = "0123456789ABCD*#"
+pruefe("alle 16 Tasten", erkannt(dtmf(alle)) == alle, erkannt(dtmf(alle)))
+pruefe("mit Rauschen, doppelte Tasten, kurz", erkannt(dtmf("*1155#", 0.07, 0.07, rauschen=900)) == "*1155#",
+       erkannt(dtmf("*1155#", 0.07, 0.07, rauschen=900)))
+sprache = array.array("h")
+for h in range(24):
+    p = os.path.join(os.path.dirname(HIER), "ansagen", f"stunde_{h:02d}.wav")
+    if os.path.exists(p):
+        sprache.frombytes(gateway.auf_8000(*toene.lade_wav(p)))
+pruefe("Sprache löst nichts aus", len(sprache) > 8000 and erkannt(sprache) == "", f"{len(sprache) / 8000:.0f} s {erkannt(sprache)}")
+pruefe("Codes lesen", gateway.dtmf_befehle("*01#=World;#02=a.b:10024/Test;x=y;*3=") ==
+       {"*01#": ("", "World"), "#02": ("a.b:10024", "Test")})
+gc.verbinden("127.0.0.1", 10024, daten("gate@example.org", "TE5T, Gate", band="446.03125FM", client_typ="1"), "X")
+time.sleep(1)
+g = G[0] = neu(gc, gw_dtmf="1", gw_dtmf_befehle="*01#=World", gw_netz_beginn="1", gw_netz_ende="1",
+               gw_ton_beginn="1", gw_pause="1500")
+time.sleep(1.5)
+n, t = len(geg.gsm), time.monotonic()
+auf_rx(dtmf("*01#", 0.15, 0.1))
+time.sleep(4.5)
+da = [d for z, a, d in MELD if a == "gw_dtmf" and z >= t]
+pruefe("DTMF vom Funk meldet den Raumwechsel einmal", da == [("*01#", "", "World")], da)
+pcm = array.array("h")
+dek = Dekoder()
+for _z, gsm, _w in geg.gsm[n:]:
+    pcm.frombytes(dek.paket(gsm))
+hoer = [i for i in range(0, len(pcm), 160) if max(abs(x) for x in pcm[i:i + 160]) > 1200]
+pruefe("Anfangston im Raum (1200 Hz)", bool(hoer) and abs(frequenz(pcm[hoer[0] + 80:hoer[0] + 560]) - 1200) < 60,
+       hoer and round(frequenz(pcm[hoer[0] + 80:hoer[0] + 560])))
+pruefe("Schlusston im Raum (1000 Hz)", bool(hoer) and abs(frequenz(pcm[hoer[-1] - 320:hoer[-1]]) - 1000) < 80,
+       hoer and round(frequenz(pcm[hoer[-1] - 320:hoer[-1]])))
+p = ptt_seit(t)
+ende = next((z for z, a, d in MELD if a == "gw_tx" and d is False and z > t), 0) - t
+pruefe("Pause vor der Quittung", bool(p) and p[0][0] - ende >= 1.4, (p, round(ende, 2)))
+time.sleep(1)
+t = time.monotonic()
+geg.spricht(700, 1.4)
+time.sleep(3)
+ton = laut(t, time.monotonic())
+b = array.array("h", [x for _z, b in ton[1:3] for x in b])
+pruefe("Anfangston auf Funk vor der Sprache (1000 Hz)", bool(ton) and abs(frequenz(b) - 1000) < 80, round(frequenz(b)))
+g.stopp()
 geg.c.trennen()
 rec.kill()
 print("ERGEBNIS:", "ALLES OK" if not FEHLER else f"{len(FEHLER)} FEHLER: {FEHLER}", flush=True)

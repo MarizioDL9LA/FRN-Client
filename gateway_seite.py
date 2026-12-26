@@ -5,7 +5,8 @@
 import qt_kompat  # noqa: F401
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QProgressBar, QPushButton, QSlider, QSpinBox, QTabWidget, QVBoxLayout, QWidget)
+                               QPlainTextEdit, QProgressBar, QPushButton, QSlider, QSpinBox, QTabWidget,
+                               QVBoxLayout, QWidget)
 
 import gateway
 import ptt_ausgang
@@ -38,6 +39,7 @@ class GatewaySeite(QWidget):
         self._seite_cos()
         self._seite_zeiten()
         self._seite_toene()
+        self._seite_fern()
         self._testleiste(haupt)
         self.an.toggled.connect(self.reiter.setEnabled)
         self.an.toggled.connect(self.testfeld.setEnabled)
@@ -160,7 +162,10 @@ class GatewaySeite(QWidget):
         self.e.setdefault("gw_ptt_gpionr", "17")
         gnr = self._zahl("gw_ptt_gpionr", 0, 511, "", 1)
         um = self._haken("gw_ptt_umgekehrt", "Umgekehrt (aus = Leitung an)")
+        frei = self._wahl("gw_frei", ptt_ausgang.FREIE_LEITUNG)
+        pilot = self._haken("gw_pilot_links", "Kanäle vertauscht (Pilotton links, Ton rechts)")
         zeilen = [("Schnittstelle:", port, ("seriell", "relais", "cat")), ("Leitung:", leitung, ("seriell",)),
+                  ("Andere Leitung (RTS/DTR):", frei, ("seriell",)), ("", pilot, ("pilotton",)),
                   ("USB-Gerät:", hid, ("cm108", "hidrelais")), ("Anschluss:", gpio, ("cm108",)),
                   ("Relais Nr.:", kanal, ("relais", "hidrelais")), ("Funkgerät:", cat, ("cat",)),
                   ("Baudrate:", baud, ("cat",)), ("CI-V-Adresse (hex):", civ, ("cat:icom",)),
@@ -233,6 +238,8 @@ class GatewaySeite(QWidget):
         f.addRow("PTT-Vorlauf vor dem Ton:", self._zahl("gw_vorlauf", 0, 3000, "ms"))
         f.addRow("PTT-Haltezeit nach dem Ton:", self._zahl("gw_haltezeit", 0, 5000, "ms"))
         f.addRow("Empfang sperren nach dem Senden:", self._zahl("gw_abfall", 0, 3000, "ms"))
+        f.addRow("Pause vor der Antwort nach dem Empfang:", self._zahl("gw_pause", 0, 2000, "ms"))
+        f.addRow("Empfang sperren nach dem Start:", self._zahl("gw_start_sperre", 0, 10000, "ms", 500))
         f.addRow("Funk höchstens senden:", self._zahl("gw_max_senden", 30, 600, "s", 10))
         f.addRow("", self._hinweis("Die Haltezeit überbrückt kleine Lücken und kurze Pausen zwischen zwei Durchgängen. "
                                    "„Empfang sperren“ verhindert, dass die eigene Rauschfahne das Gateway öffnet. "
@@ -242,8 +249,11 @@ class GatewaySeite(QWidget):
         f = self._form("Töne auf Funk")
         for k, text in gateway.TOENE:
             f.addRow(self._haken("gw_ton_" + k, text))
+        f.addRow(self._haken("gw_netz_beginn", "Ton in den Raum am Anfang jedes Durchgangs vom Funk"))
+        f.addRow(self._haken("gw_netz_ende", "Ton in den Raum am Ende jedes Durchgangs vom Funk"))
         f.addRow(self._haken("gw_stundenansage", "Stundenansage auch auf Funk (muss unter „Töne“ eingeschaltet sein)"))
-        ken = self._wahl("gw_kennung", [("aus", "Aus"), ("morse", "Rufzeichen in Morse"), ("datei", "Tondatei (WAV)")])
+        ken = self._wahl("gw_kennung", [("aus", "Aus"), ("morse", "Rufzeichen in Morse"), ("datei", "Tondatei (WAV)"),
+                                       ("ordner", "Tondateien aus einem Ordner, der Reihe nach")])
         f.addRow("Kennung senden:", ken)
         alle = self._zahl("gw_kennung_min", 1, 240, "min", 5)
         f.addRow("Alle:", alle)
@@ -256,13 +266,43 @@ class GatewaySeite(QWidget):
         z.addWidget(self.k_datei, 1)
         z.addWidget(knopf)
         f.addRow("Datei:", zeile)
+        self.k_ordner = self._text("gw_kennung_ordner", laenge=400)
+        knopf2 = QPushButton("Ordner wählen …")
+        knopf2.clicked.connect(self._ordner_waehlen)
+        zeile2 = QWidget()
+        z = QHBoxLayout(zeile2)
+        z.setContentsMargins(0, 0, 0, 0)
+        z.addWidget(self.k_ordner, 1)
+        z.addWidget(knopf2)
+        f.addRow("Ordner:", zeile2)
         f.addRow("", self._hinweis("Die Tondateien und die Lautstärke kommen aus dem Reiter „Töne“."))
 
         def zeigen(_=None):
             self._zeigen(f, alle, ken.currentData() != "aus")
             self._zeigen(f, zeile, ken.currentData() == "datei")
+            self._zeigen(f, zeile2, ken.currentData() == "ordner")
         ken.currentIndexChanged.connect(zeigen)
         zeigen()
+
+    def _seite_fern(self):
+        f = self._form("Fernbedienung")
+        f.addRow("", self._haken("gw_dtmf", "Raum vom Funkgerät aus wechseln (DTMF)"))
+        t = QPlainTextEdit("\n".join(z for z in self.e.get("gw_dtmf_befehle", "").split(";") if z))
+        t.setPlaceholderText("*01#=World\n*02#=server.example.org:10024/Test")
+        t.setMinimumHeight(110)
+        self.felder["gw_dtmf_befehle"] = lambda: ";".join(
+            z.strip() for z in t.toPlainText().replace(";", "\n").splitlines() if z.strip())
+        f.addRow("Codes:", t)
+        f.addRow("", self._hinweis("Je Zeile ein Code: Code=Raum, für einen anderen Server Code=Server:Port/Raum. "
+                                   "Erlaubt sind 0 bis 9, A bis D, * und #. Gewechselt wird nach dem Loslassen der "
+                                   "Sprechtaste. Jeder, der auf dem Funkkanal sendet, kann die Codes benutzen."))
+        f.addRow("Antwort auf Privatnachrichten:", self._text("gw_antwort", "z.B. Hier ist ein Gateway, es liest niemand mit.", 200))
+        f.addRow("", self._hinweis("Wird jedem Absender höchstens alle 10 Minuten geschickt. Leer = keine Antwort."))
+
+    def _ordner_waehlen(self):
+        pfad = QFileDialog.getExistingDirectory(self, "Ordner wählen", self.k_ordner.text())
+        if pfad:
+            self.k_ordner.setText(pfad)
 
     def _datei_waehlen(self):
         pfad, _ = QFileDialog.getOpenFileName(self, "Tondatei wählen", self.k_datei.text(), "WAV (*.wav)")

@@ -19,10 +19,12 @@ melde(art, daten) meldet an die Oberfläche:
 import array
 import collections
 import math
+import os
 import threading
 import time
 
 import ptt_ausgang
+import toene as toene_modul
 
 
 def _ton():
@@ -41,21 +43,26 @@ SENDEZEIT_MAX = 180                # Funk -> Netz, wie beim Sprechen am PC
 STANDARD = {
     "gateway": "0", "gw_band": "", "gw_eingabe": "", "gw_ausgabe": "",
     "gw_ein_pegel": "1", "gw_aus_pegel": "1", "gw_hochpass": "1", "gw_agc_ein": "0", "gw_agc_aus": "0",
-    "gw_ptt": "keine", "gw_ptt_leitung": "DTR", "gw_ptt_umgekehrt": "0",
+    "gw_ptt": "keine", "gw_ptt_leitung": "DTR", "gw_ptt_umgekehrt": "0", "gw_frei": "aus", "gw_pilot_links": "0",
     "gw_ptt_gpio": "3", "gw_ptt_kanal": "1",
     "gw_cos": "vox", "gw_cos_umgekehrt": "0", "gw_vox_schwelle": "-35", "gw_vox_nachlauf": "800",
     "gw_vorlauf": "300", "gw_haltezeit": "500", "gw_max_senden": "240", "gw_abfall": "400",
     "gw_oeffnen": "100", "gw_schliessen": "300", "gw_kanal_frei": "1", "gw_mithoeren": "1",
     "gw_ton_quittung": "1", "gw_ton_leerer_raum": "1", "gw_ton_roger": "1", "gw_ton_abgelehnt": "1",
-    "gw_ton_keine_verbindung": "1", "gw_ton_verbunden": "0", "gw_ton_getrennt": "0",
-    "gw_stundenansage": "0", "gw_kennung": "aus", "gw_kennung_min": "10", "gw_kennung_datei": "",
+    "gw_ton_keine_verbindung": "1", "gw_ton_verbunden": "0", "gw_ton_beginn": "0", "gw_netz_beginn": "0", "gw_netz_ende": "0", "gw_ton_getrennt": "0",
+    "gw_stundenansage": "0", "gw_kennung": "aus", "gw_kennung_min": "10", "gw_kennung_datei": "", "gw_kennung_ordner": "",
+    "gw_pause": "0", "gw_start_sperre": "0", "gw_dtmf": "0", "gw_dtmf_befehle": "", "gw_antwort": "",
 }
 TOENE = [("quittung", "Quittungston nach jedem Durchgang vom Funk"),
          ("leerer_raum", "Quittung bei leerem Raum (niemand hört zu)"),
          ("roger", "Roger-Piep nach jedem Durchgang aus dem Netz"),
          ("abgelehnt", "Abgelehnt (Raum war belegt oder Senden gesperrt)"),
          ("keine_verbindung", "Keine Verbindung zum Server"),
-         ("verbunden", "Verbunden"), ("getrennt", "Getrennt")]
+         ("verbunden", "Verbunden"), ("getrennt", "Getrennt"),
+         ("beginn", "Kurzer Ton am Anfang jeder Sendung auf Funk")]
+BEGINN = [(1000, 60), (0, 30), (1300, 60)]             # Funk: Anfang einer Sendung
+NETZ_BEGINN, NETZ_SCHLUSS = [(1200, 80)], [(1400, 70), (0, 40), (1000, 70)]
+DTMF_ZEIT = 15                                         # so lange darf das Eintippen eines Codes dauern
 
 
 def zahl(e, k):
@@ -142,6 +149,64 @@ def auf_8000(pcm, rate, kanaele):
             b = a[min(k + 1, len(a) - 1)]
             aus.append(int(a[k] + (b - a[k]) * (p - k)))
     return aus.tobytes()
+
+
+class Dtmf:
+    """Erkennt DTMF-Töne im Empfangston (Goertzel-Filter). Aufruf liefert die neu erkannten Zeichen."""
+    ZEILEN, SPALTEN = (697, 770, 852, 941), (1209, 1336, 1477, 1633)
+    TASTEN = ("123A", "456B", "789C", "*0#D")
+    BLOCK = 205
+
+    def __init__(self):
+        self.k = [2 * math.cos(2 * math.pi * f / RATE) for f in self.ZEILEN + self.SPALTEN]
+        self.rest = array.array("h")
+        self.letztes, self.anzahl, self.pause = "", 0, 2
+
+    def _zeichen(self, b):
+        energie = sum(x * x for x in b)
+        if energie < self.BLOCK * 300 * 300:
+            return ""
+        p = []
+        for k in self.k:
+            s1 = s2 = 0.0
+            for x in b:
+                s1, s2 = x + k * s1 - s2, s1
+            p.append(2 * (s1 * s1 + s2 * s2 - k * s1 * s2) / (self.BLOCK * energie))
+        z, s = max(range(4), key=lambda i: p[i]), max(range(4), key=lambda i: p[4 + i])
+        pz, ps = p[z], p[4 + s]
+        if pz + ps < 0.6 or not 0.1 < pz / ps < 10:    # reiner Zweiton, sonst ist es Sprache
+            return ""
+        if any(p[i] > pz / 5 for i in range(4) if i != z) or any(p[4 + i] > ps / 5 for i in range(4) if i != s):
+            return ""
+        return self.TASTEN[z][s]
+
+    def __call__(self, a):
+        self.rest.extend(a)
+        aus = ""
+        while len(self.rest) >= self.BLOCK:
+            c = self._zeichen(self.rest[:self.BLOCK])
+            del self.rest[:self.BLOCK]
+            self.anzahl = self.anzahl + 1 if c == self.letztes else 1
+            self.letztes = c
+            if not c:
+                self.pause = self.anzahl
+            elif self.anzahl == 2 and self.pause:      # zwei Blöcke gleich, davor eine Pause
+                aus += c
+                self.pause = 0
+        return aus
+
+
+def dtmf_befehle(text):
+    """„*01#=Raum“ oder „*02#=server:port/Raum“, einer je Zeile -> {Code: (Server oder "", Raum)}."""
+    aus = {}
+    for z in (text or "").replace(";", "\n").splitlines():
+        code, _, ziel = z.partition("=")
+        code, ziel = "".join(code.split()).upper(), ziel.strip()
+        if not code or not ziel or set(code) - set("0123456789ABCD*#"):
+            continue
+        server, strich, raum = ziel.partition("/")
+        aus[code] = (server.strip(), raum.strip()) if strich and ":" in server else ("", ziel)
+    return {c: z for c, z in aus.items() if z[1]}
 
 
 MORSE = {"A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.", "G": "--.", "H": "....",
@@ -237,6 +302,14 @@ class Gateway(threading.Thread):
         self.agc_ein = Agc() if an(e, "gw_agc_ein") else None
         self.agc_aus = Agc() if an(e, "gw_agc_aus") else None
         self.v_ein = zahl(e, "gw_ein_pegel")
+        self.pause = zahl(e, "gw_pause") / 1000
+        self.empfang_ende = 0.0                        # Rauschsperre zuletzt geschlossen
+        self.empfang_ab = 0.0                          # nach dem Start erst ab dann auf den Empfänger hören
+        self.beginn_offen = False
+        self.ordner_nr = 0
+        self.befehle = dtmf_befehle(e.get("gw_dtmf_befehle")) if an(e, "gw_dtmf") else {}
+        self.dtmf = Dtmf() if self.befehle else None
+        self.dtmf_text, self.dtmf_seit, self.dtmf_ziel = "", 0.0, None
 
     # ------------------------------------------------ von außen
     def netz_paket(self, gsm, nr=0):
@@ -327,10 +400,12 @@ class Gateway(threading.Thread):
             self.ptt = ptt_ausgang.ptt_oeffnen(e)
             self.cos = ptt_ausgang.cos_oeffnen(e)
             pilot = e.get("gw_ptt") == "pilotton"
-            self.aus = _ton().TonAusgabe(e.get("gw_ausgabe") or None, zahl(e, "gw_aus_pegel"), pilot)
+            self.aus = _ton().TonAusgabe(e.get("gw_ausgabe") or None, zahl(e, "gw_aus_pegel"), pilot,
+                                           an(e, "gw_pilot_links"))
             if pilot:
                 self.ptt.aus = self.aus
             self.letzter_block = time.monotonic()
+            self.empfang_ab = self.letzter_block + zahl(e, "gw_start_sperre") / 1000
             if self.cos_art != "aus":
                 self.ein = _ton().eingabe_oeffnen(e.get("gw_eingabe") or None, 400, self._vom_funk)
         except Exception as f:
@@ -381,6 +456,8 @@ class Gateway(threading.Thread):
         self.pegel = 20 * math.log10(spitze / 32768)
         if self.pegel >= self.vox_schwelle:
             self.letzter_laut = jetzt
+        if self.dtmf and self.status != 2 and not self.ptt_an and (self.cos_roh or self.cos_offen):
+            self._dtmf_auswerten(self.dtmf(a), jetzt)
         if self.agc_ein:
             a = self.agc_ein(a)
         with self.sperre:
@@ -388,6 +465,18 @@ class Gateway(threading.Thread):
                 self.funk += a.tobytes()
             else:
                 self.vorrat.append((jetzt, a.tobytes()))
+
+    def _dtmf_auswerten(self, neu, jetzt):
+        for z in neu:
+            if jetzt - self.dtmf_seit > DTMF_ZEIT:
+                self.dtmf_text = ""
+            if not self.dtmf_text:
+                self.dtmf_seit = jetzt
+            self.dtmf_text = (self.dtmf_text + z)[-32:]
+            for code in sorted(self.befehle, key=len, reverse=True):
+                if self.dtmf_text.endswith(code):
+                    self.dtmf_ziel, self.dtmf_text = (code,) + self.befehle[code], ""
+                    break
 
     # ------------------------------------------------ Hauptschleife
     def run(self):
@@ -404,6 +493,12 @@ class Gateway(threading.Thread):
                     self._cos_auswerten(jetzt)
                     self._funk_ins_netz(jetzt)
                     self._netz_auf_funk(jetzt)
+                    if hasattr(self.ptt, "anzeige"):
+                        c = self.hole_client()
+                        self.ptt.anzeige(self.zustand == "senden", bool(c and c.lauf))
+                    if self.dtmf_ziel and self.zustand == "ruhe" and not self.cos_offen:
+                        ziel, self.dtmf_ziel = self.dtmf_ziel, None
+                        self.melde("gw_dtmf", ziel)    # wechselt erst, wenn der Durchgang zu Ende ist
                 except Exception as f:                 # Adapter abgezogen, Soundkarte weg …
                     self._senden_beenden()
                     self._schliessen()
@@ -444,7 +539,7 @@ class Gateway(threading.Thread):
         else:
             roh = jetzt - self.letzter_laut < self.vox_nachlauf and self.letzter_laut > 0
         # Während wir selbst senden und kurz danach zählt der Empfänger nicht (Rauschfahne, Rückkopplung)
-        if self.ptt_an or jetzt - self.ptt_ende < self.abfall:
+        if self.ptt_an or jetzt - self.ptt_ende < self.abfall or jetzt < self.empfang_ab:
             roh = False
             self.letzter_laut = 0.0
         if roh != self.cos_roh:
@@ -453,6 +548,8 @@ class Gateway(threading.Thread):
         if self.cos_roh != self.cos_offen and \
                 jetzt - self.cos_wechsel >= (self.zeit_auf if self.cos_roh else zu):
             self.cos_offen = self.cos_roh
+            if not self.cos_offen:
+                self.empfang_ende = jetzt
 
     # ------------------------------------------------ Funk -> Netz
     def _funk_ins_netz(self, jetzt):
@@ -472,6 +569,8 @@ class Gateway(threading.Thread):
                 with self.sperre:                      # Ton seit dem Öffnen (und etwas davor) mitnehmen
                     ab = self.cos_wechsel - 0.15
                     self.funk = bytearray(b"".join(p for t, p in self.vorrat if t >= ab))
+                    if an(self.e, "gw_netz_beginn"):
+                        self.funk[:0] = self._piep(NETZ_BEGINN)
                     self.vorrat.clear()
                     self.zustand = "frage"
                 self.t0 = jetzt
@@ -501,6 +600,8 @@ class Gateway(threading.Thread):
             elif not self.cos_offen:
                 schluss = "leerer_raum" if len(self.client.teilnehmer) <= 1 else "quittung"
             with self.sperre:
+                if schluss in ("quittung", "leerer_raum") and an(self.e, "gw_netz_ende"):
+                    self.funk += self._piep(NETZ_SCHLUSS)
                 if schluss is not None and self.funk:
                     self.funk += bytes(-len(self.funk) % PAKET)    # letztes Paket mit Stille auffüllen
                 pakete = [bytes(self.funk[i:i + PAKET]) for i in range(0, len(self.funk) - PAKET + 1, PAKET)]
@@ -562,6 +663,9 @@ class Gateway(threading.Thread):
                 with self.sperre:                      # Kanal belegt: nur die letzten 0,6 s aufheben
                     del self.netz[:-int(NETZ_PUFFER * RATE) * 2]
                 return
+            if jetzt - self.empfang_ende < self.pause:
+                return
+            self.beginn_offen = netz_da and an(self.e, "gw_ton_beginn")
             self.ptt.setze(True)
             self.ptt_an, self.ptt_seit, self.leer_seit = True, jetzt, None
             aus.neuer_durchgang()
@@ -579,6 +683,9 @@ class Gateway(threading.Thread):
                 pcm = bytes(self.netz)
                 self.netz.clear()
             self.durchgang = True
+            if self.beginn_offen:
+                self.beginn_offen = False
+                pcm = self._piep(BEGINN) + pcm
             aus.spiele(pcm)
         with aus.sperre:
             offen = len(aus.puffer)
@@ -604,6 +711,10 @@ class Gateway(threading.Thread):
         # Puffer leer: warten, bis die Soundkarte fertig gespielt hat, dann Haltezeit
         if jetzt - self.leer_seit >= self._verzug() + self.haltezeit:
             self._ptt_aus(jetzt)
+
+    def _piep(self, muster):
+        pcm, rate, kan = toene_modul.eingebaut(muster)
+        return auf_8000(self._leiser(pcm), rate, kan)
 
     def _verzug(self):
         try:
@@ -634,5 +745,11 @@ class Gateway(threading.Thread):
             ruf = (self.e.get("rufzeichen") or "").partition(",")[0].strip()
             if ruf:
                 self.spiele_pcm(morse(ruf))
+        elif art == "ordner":
+            dateien = toene_modul.wav_dateien(self.e.get("gw_kennung_ordner") or "")
+            if dateien:
+                name = dateien[self.ordner_nr % len(dateien)]
+                self.ordner_nr += 1
+                self.spiele_datei(os.path.join(self.e["gw_kennung_ordner"], name))
         elif self.e.get("gw_kennung_datei"):
             self.spiele_datei(self.e["gw_kennung_datei"])

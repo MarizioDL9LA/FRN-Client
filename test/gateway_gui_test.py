@@ -79,7 +79,7 @@ app = QApplication([])
 e = fc.lade_einstellungen()
 e.update(email="gate@example.org", passwort="X", rufzeichen="TE5T, Gate", stadt="Test", server="127.0.0.1",
          port="10024", raum="Room", letzte_server="127.0.0.1:10024", sysman="127.0.0.1:1", update_pruefen="0",
-         auto_verbinden="1", gateway="1", gw_band="446.03125FM", gw_ptt="relais", gw_ptt_port=os.ttyname(sklave),
+         auto_verbinden="1", gateway="1", gw_band="446.03125FM", gw_antwort="Hier ist ein Gateway", gw_ptt="relais", gw_ptt_port=os.ttyname(sklave),
          ptt_seriell=os.ttyname(sklave))
 fc.speichere_einstellungen(e)
 w = fc.Hauptfenster()
@@ -110,6 +110,20 @@ def sprich():
         time.sleep(0.2)
     geg.senden_ende()
 
+
+chat = []
+geg.melde = lambda a, d: chat.append(d["text"]) if a == "chat" else gehoert.append(1) if a == "spricht" else None
+for _ in range(2):
+    geg.chat("Hallo", an_id=w.client.eigene_id)
+    lauf(1)
+pruefe("Privatnachricht einmal beantwortet", chat == ["Hier ist ein Gateway"], chat)
+w._ereignis("gw_dtmf", ("*01#", "", "Test"))
+pruefe("DTMF: wechselt in den Raum Test", lauf(12, lambda: w.client and w.client.lauf and w.client.raum == "Test"))
+lauf(1)
+w._ereignis("gw_dtmf", ("*02#", "127.0.0.1:10024", "Room"))
+pruefe("DTMF: mit Server zurück nach Room", lauf(12, lambda: w.client and w.client.lauf and w.client.raum == "Room"))
+pruefe("dabei kein Meldungsfenster", not FENSTER, FENSTER)
+lauf(1)
 
 threading.Thread(target=sprich, daemon=True).start()
 pruefe("Netz -> Funk: PTT ein, Anzeige RX", lauf(3, lambda: PTT[-1][1] == 1 and w._rxtx_modus == "rx"), w.gw_anzeige.text())

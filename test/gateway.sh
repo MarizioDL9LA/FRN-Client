@@ -7,4 +7,4 @@ pulseaudio -D --exit-idle-time=-1 -n --load="module-native-protocol-unix" \
   --load="module-null-sink sink_name=funk_rx" --load="module-null-sink sink_name=funk_tx" 2>/dev/null
 sleep 1
 pactl set-default-source funk_rx.monitor; pactl set-default-sink funk_tx
-timeout 110 "${PYTHON:-python3}" -u "$(dirname "$0")/${1:-gateway_test.py}"
+timeout 150 "${PYTHON:-python3}" -u "$(dirname "$0")/${1:-gateway_test.py}"

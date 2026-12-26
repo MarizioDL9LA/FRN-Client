@@ -2186,6 +2186,35 @@ class Hauptfenster(QMainWindow):
                 self._gw_versuche += 1
             self.verbinden()
 
+    def _gw_dtmf(self, code, server, raum):
+        """Raumwechsel, den jemand am Funkgerät per DTMF ausgelöst hat."""
+        if not self.gateway or QApplication.activeModalWidget() is not None:
+            return
+        server = server or self.server.currentText().strip()
+        adr, jetzt_raum = self._verbunden_mit()
+        self._ereignis_merken(f"DTMF {code}: {server}/{raum}", "Gateway")
+        if adr and adr.lower() == server.lower() and raum == jetzt_raum:
+            return
+        self._gw_versuche = 1                    # niemand am PC: bei Fehlern kein Fenster, weiter versuchen
+        self.server.setCurrentText(server)
+        self.raum_wechseln(raum)
+        if getattr(self, "_wechsel_wartet", False):
+            self._gw_versuche = 1                # das Trennen hat den Zähler zurückgesetzt
+
+    def _gw_antwort(self, d):
+        """Privatnachricht an das Gateway: eingestellten Text zurückschicken, je Absender alle 10 Minuten."""
+        text = self.e.get("gw_antwort", "").strip()
+        if not (text and self._gateway_an() and d.get("privat") and d.get("id") and self.client and self.client.lauf):
+            return
+        alt = self.__dict__.setdefault("_gw_beantwortet", {})
+        if time.monotonic() - alt.get(d["id"], -1e9) < 600:
+            return
+        alt[d["id"]] = time.monotonic()
+        try:
+            self.client.chat(text, an_id=d["id"])
+        except OSError:
+            pass
+
     def _gw_spaeter(self, grund, sekunden):
         """Gateway-Betrieb: nicht aufgeben, wenn der Server gerade weg ist."""
         self._absichtlich_getrennt = False
@@ -2309,6 +2338,7 @@ class Hauptfenster(QMainWindow):
             self._zeige_chat(d)
             if d.get("id") != (self.client.eigene_id if self.client else None):
                 self.toene.spiele("chat")
+                self._gw_antwort(d)
                 if not self.chat.isVisible():     # Nachricht eines Teilnehmers: Chat klappt auf
                     self._chat_umschalten(True)   # (ohne Fokus zu nehmen, Sprechtaste bleibt frei)
         elif art == "spricht":
@@ -2343,6 +2373,8 @@ class Hauptfenster(QMainWindow):
             self._markiere_sprecher(self.sprecher)
         elif art == "gw_info":
             self._ereignis_merken(d, "Gateway")
+        elif art == "gw_dtmf":
+            self._gw_dtmf(*d)
         elif art == "gw_fehler":
             self._ereignis_merken(d, "Gateway")
             self.chat_hinweis(d)

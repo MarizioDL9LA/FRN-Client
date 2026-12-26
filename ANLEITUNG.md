@@ -137,9 +137,10 @@ Damit verbindet der Client ein Funkgerät mit einem FRN-Raum: Was im Raum gespro
 
 **Sendetaste (PTT):**
 - **Serielle Schnittstelle:** RS232, Schnittstellenkarten und USB-Seriell (FTDI, Prolific, CH340, CP210x), über RTS oder DTR.
-  - Belegung am 9-poligen Stecker, passend zu den üblichen FRN-Interfaces: PTT an RTS (Pin 7) oder DTR (Pin 4), Masse Pin 5, Rauschsperre an CTS (Pin 8) oder DSR (Pin 6). Voreingestellt sind DTR und CTS; tastet das Interface nicht, die andere Leitung wählen.
+  - Belegung am 9-poligen Stecker, passend zu den üblichen FRN-Interfaces: PTT an RTS (Pin 7) oder DTR (Pin 4), Masse Pin 5, Rauschsperre an CTS (Pin 8) oder DSR (Pin 6), wählbar auch DCD (Pin 1) und RI (Pin 9). Voreingestellt sind DTR und CTS; tastet das Interface nicht, die andere Leitung wählen.
+  - Die andere der beiden Leitungen kann dauernd an sein (Versorgung für das Interface) oder anzeigen, dass gerade Funk in den Raum geht oder der Server verbunden ist.
   - Sendet das Funkgerät dauernd und hört beim Tasten auf: „Umgekehrt“ einschalten.
-- **Pilotton:** für Interfaces, die nur an der Soundkarte hängen. Beim Senden liegt auf dem rechten Kanal ein Dauerton (2000 Hz), der die PTT schaltet; der Ton fürs Funkgerät kommt nur links. Den Ausgang dafür laut genug stellen.
+- **Pilotton:** für Interfaces, die nur an der Soundkarte hängen. Beim Senden liegt auf dem rechten Kanal ein Dauerton (2000 Hz), der die PTT schaltet; der Ton fürs Funkgerät kommt nur links (Kanäle lassen sich tauschen). Den Ausgang dafür laut genug stellen.
 - **USB-Soundinterface:** Interfaces mit CM108/CM119 und das AIOC-Kabel (GPIO 1 bis 4, üblich ist 3).
 - **USB-Relaiskarten:** mit CH340 (seriell) oder ohne Treiber (HID, „USBRelay“).
 - **CAT:** Icom (CI-V), Kenwood/Elecraft, Yaesu oder ein eigener Befehl.
@@ -147,11 +148,13 @@ Damit verbindet der Client ein Funkgerät mit einem FRN-Raum: Was im Raum gespro
 - **GPIO:** nur Linux, z. B. Raspberry Pi.
 - **Keine:** das Funkgerät sendet über seine eigene VOX.
 
-**Rauschsperre:** Über **VOX** (Tonpegel, braucht nur die Soundkarte) oder über ein **COS-Signal** des Funkgeräts an der seriellen Schnittstelle (CTS, DSR), am CM108-Interface oder an GPIO. Bei VOX muss die Rauschsperre am Funkgerät geschlossen sein, sonst geht das Rauschen in den Raum.
+**Rauschsperre:** Über **VOX** (Tonpegel, braucht nur die Soundkarte) oder über ein **COS-Signal** des Funkgeräts an der seriellen Schnittstelle (CTS, DSR, DCD, RI), am CM108-Interface oder an GPIO. Bei VOX muss die Rauschsperre am Funkgerät geschlossen sein, sonst geht das Rauschen in den Raum.
 
-**Zeiten:** *PTT-Vorlauf* (Zeit zwischen PTT und Ton), *PTT-Haltezeit* (PTT bleibt nach dem Ton noch an), *Empfang sperren* (kurz nach dem Senden nicht auf den Empfänger hören) und die längste Sendezeit. Vom Funk in den Raum gilt immer die Grenze von 3 Minuten.
+**Zeiten:** *PTT-Vorlauf* (Zeit zwischen PTT und Ton), *PTT-Haltezeit* (PTT bleibt nach dem Ton noch an), *Empfang sperren* (kurz nach dem Senden nicht auf den Empfänger hören), eine *Pause vor der Antwort* für Funkgeräte, die langsam umschalten, *Empfang sperren nach dem Start* und die längste Sendezeit. Vom Funk in den Raum gilt immer die Grenze von 3 Minuten.
 
-**Töne auf Funk:** Quittungston, Roger-Piep und Hinweistöne einzeln wählbar; die Tondateien kommen aus dem Reiter „Töne“. Dazu auf Wunsch Stundenansage und eine Kennung (Rufzeichen in Morse oder eigene Tondatei) in festen Abständen.
+**Töne auf Funk:** Quittungston, Roger-Piep und Hinweistöne einzeln wählbar; die Tondateien kommen aus dem Reiter „Töne“. Dazu auf Wunsch Stundenansage und eine Kennung (Rufzeichen in Morse oder eigene Tondatei) in festen Abständen. Statt einer Datei geht auch ein Ordner, dann kommen die WAV-Dateien der Reihe nach. Einzeln einschaltbar sind kurze Töne am Anfang jeder Sendung auf Funk und am Anfang und Ende jedes Durchgangs in den Raum.
+
+**Fernbedienung:** Mit DTMF-Tönen vom Funkgerät aus den Raum wechseln. Je Zeile ein Code, zum Beispiel `*01#=World` oder für einen anderen Server `*02#=server.example.org:10024/Test`. Der Code muss innerhalb von 15 Sekunden eingetippt sein, gewechselt wird nach dem Loslassen der Sprechtaste. Jeder auf dem Funkkanal kann die Codes benutzen, und im Raum hört man die Töne mit. Auf Wunsch antwortet das Gateway auf Privatnachrichten mit einem festen Text.
 
 **Testen:** Unten auf der Seite **„Test starten“** drücken. Dann zeigt der Balken den Pegel vom Funkgerät und der Text darunter, ob die Rauschsperre offen ist. „PTT 2 Sekunden“ und „Testton 3 Sekunden“ schalten das Funkgerät **wirklich** auf Senden.
 

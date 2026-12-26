@@ -46,9 +46,11 @@ class Port:                                             # wie serial.Serial, mer
 echt, serial.Serial = serial.Serial, Port
 for leitung, um, aus, an in (
         ("RTS", 0, (False, False), (True, False)), ("DTR", 0, (False, False), (False, True)),
-        ("RTS", 1, (True, False), (False, False)), ("DTR", 1, (False, True), (False, False))):
+        ("RTS", 1, (True, False), (False, False)), ("DTR", 1, (False, True), (False, False)),
+        ("RTS", 0, (False, True), (True, True))):
     e = {"gw_ptt": "seriell", "gw_ptt_port": "COM7", "gw_ptt_leitung": leitung, "gw_ptt_umgekehrt": str(um),
-         "gw_cos": "seriell", "gw_cos_port": "COM7", "gw_cos_leitung": "DSR"}
+         "gw_cos": "seriell", "gw_cos_port": "COM7", "gw_cos_leitung": "DCD",
+         "gw_frei": "an" if aus == (False, True) and leitung == "RTS" else "aus"}
     p, c = pa.ptt_oeffnen(e), pa.cos_oeffnen(e)
     s = Port.alle[-1]
     name = f"seriell {leitung} umgekehrt={um}"
@@ -57,13 +59,19 @@ for leitung, um, aus, an in (
     pruefe(name + ": ein", (s.rts, s.dtr), an)
     p.setze(False)
     pruefe(name + ": aus", (s.rts, s.dtr), aus)
-    s.dsr = True
+    s.cd = True
     pruefe(name + ": COS an derselben Schnittstelle", (c.lesen(), len(Port.alle)), (True, len(Port.alle)))
     p.zu()
     pruefe("bleibt offen, solange COS sie braucht", s.zu, False)
     c.zu()
     pruefe("danach geschlossen", s.zu, True)
-pruefe("nur ein Öffnen je Durchlauf", len(Port.alle), 4)
+pruefe("nur ein Öffnen je Durchlauf", len(Port.alle), 5)
+p = pa.ptt_oeffnen({"gw_ptt": "seriell", "gw_ptt_port": "COM9", "gw_frei": "funk"})
+p.anzeige(True, True)
+pruefe("andere Leitung zeigt Durchgang vom Funk", Port.alle[-1].rts, True)
+p.anzeige(False, True)
+pruefe("danach wieder aus", Port.alle[-1].rts, False)
+p.zu()
 p = pa.ptt_oeffnen({"gw_ptt": "seriell", "gw_ptt_port": "COM8"})
 p.setze(True)
 pruefe("Voreinstellung tastet DTR", (Port.alle[-1].rts, Port.alle[-1].dtr), (False, True))
