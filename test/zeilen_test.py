@@ -1,4 +1,5 @@
-"""Datenstrom an jeder Stelle geteilt: Zeilenenden \r\n, \n oder nur \r dürfen nichts verschieben."""
+"""Datenstrom an jeder Stelle geteilt, Zeilenende \r\n oder \n, auch mit einem \r mitten im Text:
+nichts darf sich verschieben."""
 import os
 import socket
 import sys
@@ -19,7 +20,7 @@ class Sock:
 
 
 def strom(nl):
-    t = (b"\x03\x00\x002" + nl + b"<S>0</S><ON>A, Eins</ON><ID>1</ID>" + nl + b"<S>0</S><ON>B, Zwei</ON><ID>2</ID>" + nl
+    t = (b"\x03\x00\x002" + nl + b"<S>0</S><ON>A, Eins</ON><ID>1</ID>" + nl + b"<S>0</S><ON>B, Zwei</ON><DS>mit\rUmbruch</DS><ID>2</ID>" + nl
          + b"\x053" + nl + b"World" + nl + b"Test" + nl + b"Berghuette" + nl
          + b"\x043" + nl + b"1" + nl + b"<b>Hallo</b>" + nl + b"A" + nl
          + b"\x0b2" + nl + b"<html>Info" + nl + b"</html>" + nl
@@ -41,7 +42,7 @@ def lauf(stuecke):
 
 
 fehler = 0
-for nl in (b"\r\n", b"\n", b"\r"):
+for nl in (b"\r\n", b"\n"):
     s = strom(nl)
     soll = lauf([s])
     for i in range(1, len(s)):
