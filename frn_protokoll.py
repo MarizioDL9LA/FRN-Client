@@ -58,6 +58,7 @@ class FrnClient:
         self.logdatei = logdatei
         self.sock = None
         self.puffer = b""
+        self._cr_offen = False            # letzte Zeile endete mit \r, ein folgendes \n gehört noch dazu
         self.lauf = False
         self.sendesperre = threading.Lock()
         self.teilnehmer = []
@@ -82,6 +83,7 @@ class FrnClient:
         self.sock = socket.create_connection((server, port), timeout=15)
         self.sock.settimeout(0.5)
         self.puffer = b""
+        self._cr_offen = False            # letzte Zeile endete mit \r, ein folgendes \n gehört noch dazu
 
         werte = [("VX", daten.get("version", "2014003")), ("EA", daten["email"]),
                  ("PW", passwort), ("ON", daten["rufzeichen"]),
@@ -245,6 +247,10 @@ class FrnClient:
             raise ConnectionError("Der Server hat die Verbindung beendet.")
         self._log_schreiben(f"<< {daten!r}")
         self.puffer += daten
+        if self._cr_offen and self.puffer:          # \r\n war auf zwei Pakete verteilt
+            if self.puffer[:1] == b"\n":
+                self.puffer = self.puffer[1:]
+            self._cr_offen = False
         return True
 
     def _bytes(self, anzahl, frist=10):
@@ -263,6 +269,8 @@ class FrnClient:
             if m:
                 zeile = self.puffer[:m.start()]
                 self.puffer = self.puffer[m.end():]
+                if m.group() == b"\r" and not self.puffer:
+                    self._cr_offen = True                 # \n kann im nächsten Paket kommen
                 return text_aus(zeile)
             if time.time() > ende:
                 raise TimeoutError("Keine vollstaendige Zeile vom Server.")
