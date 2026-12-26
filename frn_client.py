@@ -2124,7 +2124,11 @@ class Hauptfenster(QMainWindow):
             self.gateway.spiele("verbunden")
         self.toene.spiele("verbunden")
         self.verbinden_knopf.setText("Trennen")
-        self.sprechtaste.setEnabled(self.ton is not None)
+        if self.ton is None:                     # Ton beim Start nicht bekommen: jetzt noch einmal versuchen
+            self._ton_starten()
+            if self.ton is not None and self.gateway:
+                self.ton.mithoerer = self.gateway.netz_ton
+        self.sprechtaste.setEnabled(self.ton is not None and self.status.currentIndex() == 0)
         self.status.setEnabled(True)
         self.statusBar().showMessage(f"Verbunden mit {host}:{port}, Raum {self.client.raum}")
         if self.status.currentIndex() != 0:     # QRL/QRT bleibt auch nach Raumwechsel
