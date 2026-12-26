@@ -18,13 +18,14 @@ Am PC in Python mit Qt (PySide6) geschrieben, unter Android in Java ohne fremde 
 
 ## Was er kann
 
-- Anmelden an FRN-Servern (nur PC-Betrieb, kein Gateway/Crosslink); beim Wechsel von Server oder Raum wartet er, bis die alte Anmeldung sauber beendet ist (keine Doppelanmeldungen)
+- Anmelden an FRN-Servern (PC- und Gateway-Betrieb, kein Crosslink); beim Wechsel von Server oder Raum wartet er, bis die alte Anmeldung sauber beendet ist (keine Doppelanmeldungen)
 - Serverliste vom Systemmanager (Sysman) als Baum (Server › Räume › Teilnehmer) mit Teilnehmerzahlen, aktualisiert sich von selbst; Suchfeld für Server, Raum oder Rufzeichen; Doppelklick auf einen Raum wechselt dorthin
 - Eingebaute Systemmanager: `sysman.freeradionetwork.de:10025` (DE), `sysman.freeradionetwork.eu:10025` (EU) und `sysman.lpd-net.ru:10025` (RU). Weitere kann man jederzeit selbst eintragen (Einstellungen › Zugangsdaten › Systemmanager › ＋), z. B. wenn es neue gibt
 - **Mehrere Konten**: z. B. je ein Konto für DE, EU und RU, jeweils mit eigenen Zugangsdaten und eigenem Systemmanager. Gewechselt wird mit einem Klick oben im Hauptfenster bei „Konto“, die Serverliste stellt sich dabei automatisch um
 - Passwort direkt aus dem Programm beim Systemmanager anfordern
 - Teilnehmerliste als Karten: Symbol je Art (PC, Gateway, Crosslink, Parrot), Status-Farbe und -Plakette (QRV/QRL/QRT), Rufzeichen groß, Ort und Beschreibung darunter, bei Gateways die Frequenz; wer gerade sendet, wird rot hervorgehoben; Stumm-/Sperr-Symbol
 - Hören und Sprechen (GSM 06.10), Sprechtaste frei belegbar, halten oder einrasten, auch im Hintergrund und als Taster an einer seriellen Schnittstelle (RS232/USB)
+- **Gateway-Betrieb** (Testphase): Funkgerät über Soundkarte mit einem Raum verbinden. PTT über RS232/USB-Seriell (RTS/DTR), CM108-Interfaces, USB-Relais, CAT, Hamlib oder GPIO (Linux), Rauschsperre über VOX oder COS, einstellbare Vorlauf- und Haltezeit, Quittungstöne, Kennung
 - 3-Minuten-Sendezähler mit Warnton und automatischem Ende
 - Chat, auch privat; einklappbar für mehr Platz, klappt bei einer Nachricht von selbst auf
 - Mini-Ansicht: kleines Fenster, immer im Vordergrund, mit Sprechtaste, RX/TX-Anzeige und Auswahl der Speichertasten

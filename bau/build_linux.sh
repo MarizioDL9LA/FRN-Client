@@ -94,6 +94,7 @@ PY
     -Wl,-soname,libgsm.so -o "$S/app/libgsm.so" "$QUELLE_GSM"/src/{add,code,debug,decode,long_term,lpc,preprocess,rpe,gsm_destroy,gsm_decode,gsm_encode,gsm_explode,gsm_implode,gsm_create,gsm_print,gsm_option,short_term,table}.c
   # 4) Programm
   cp frn_client.py farbmodi.py frn_protokoll.py gsm_codec.py passwort_speicher.py sysman.py toene.py ton_ausgabe.py ton_pulse.py sprachen.py qt_kompat.py sprechtaste_extern.py \
+     gateway.py gateway_seite.py ptt_ausgang.py \
      frn.ico frn256.png "$S/app/"
   cp -r ansagen "$S/app/"
   cp bau/linux_start.py "$S/start.py"
@@ -131,11 +132,15 @@ Depends: libc6 (>= 2.31), libasound2 | libasound2t64, libzstd1, libpulse0 | libp
 Recommends: pkexec | policykit-1
 Description: Inoffizieller Client für das Free Radio Network (FRN)
  Hören, Sprechen, Chat, Serverliste und Admin-Funktionen für FRN-Server.
- Nur PC-Betrieb. Freie Software (GPL-3.0-or-later).
+ PC- und Gateway-Betrieb. Freie Software (GPL-3.0-or-later).
 CTRL
+  # Gateway-Betrieb: angemeldeter Benutzer darf USB-Seriell, CM108-Interfaces und USB-Relais benutzen
+  mkdir -p "$R/usr/lib/udev/rules.d"
+  cp bau/linux_udev.rules "$R/usr/lib/udev/rules.d/70-frn-client.rules"
   cat > "$R/DEBIAN/postinst" <<'POST'
 #!/bin/sh
 set -e
+command -v udevadm >/dev/null 2>&1 && { udevadm control --reload; udevadm trigger --subsystem-match=hidraw --subsystem-match=tty --subsystem-match=gpio; } >/dev/null 2>&1 || true
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications || true
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t /usr/share/icons/hicolor || true
 exit 0

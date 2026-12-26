@@ -13,7 +13,8 @@ Die fertigen Installationspakete enthalten zusätzlich diese freien Bausteine. I
 | python-sounddevice | Tonein- und -ausgabe | MIT | `LIZENZEN/sounddevice.txt` |
 | PortAudio | Tonein- und -ausgabe (Bibliothek) | MIT-artig | `LIZENZEN/PortAudio.txt` |
 | cffi, pycparser | Hilfsbibliotheken für sounddevice | MIT / BSD-3-Clause | `LIZENZEN/cffi.txt`, `LIZENZEN/pycparser.txt` |
-| pySerial 3.5 | Sprechtaster an serieller Schnittstelle | BSD-3-Clause | `LIZENZEN/pyserial.txt` |
+| pySerial 3.5 | Sprechtaster und Gateway-PTT an serieller Schnittstelle | BSD-3-Clause | `LIZENZEN/pyserial.txt` |
+| hidapi (cython-hidapi 0.15.0, nur Windows und Mac) | Gateway-PTT über USB-Soundinterfaces und USB-Relais | wahlweise GPL v3, BSD-3-Clause oder ursprüngliche HIDAPI-Lizenz; hier BSD-3-Clause | `LIZENZEN/hidapi.txt` |
 | libgsm 1.0 (TU Berlin) | GSM-06.10-Sprachcodec | freie Lizenz der TU Berlin | `LIZENZEN/libgsm.txt` |
 | Deutsche Stimme (Piper „de_DE-thorsten-medium“) | Stundenansage (`ansagen/`) | CC0 1.0: Aufnahmen Thorsten-Voice CC0, Modell aus „nl_BE-rdh-medium“ (CC0, von Grund auf trainiert) | `LIZENZEN/Thorsten-Stimme.txt`, `LIZENZEN/CC0-1.0.txt` |
 | Englische Stimme (Piper „en-us-libritts-high“, Sprecher 0) | Englische Stundenansage (`ansagen/en/`) | CC BY 4.0 (LibriTTS-Korpus, von Grund auf trainiert) | `LIZENZEN/LibriTTS-Stimme-en.txt` |

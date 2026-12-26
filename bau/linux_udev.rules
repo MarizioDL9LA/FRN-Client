@@ -1,0 +1,8 @@
+# FRN-Client, Gateway-Betrieb: Zugriff für den am Rechner angemeldeten Benutzer
+# CM108/CM119 und verwandte USB-Soundinterfaces, AIOC, HID-Relaiskarte (USBRelay)
+KERNEL=="hidraw*", ATTRS{idVendor}=="0d8c", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="0c76", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="7388", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="16c0", ATTRS{idProduct}=="05df", TAG+="uaccess"
+# serielle Schnittstellen (RS232, FTDI, CH340, CP210x, Prolific)
+SUBSYSTEM=="tty", KERNEL=="ttyUSB*|ttyACM*|ttyS[0-9]*", TAG+="uaccess"

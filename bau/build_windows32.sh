@@ -23,7 +23,7 @@ rm -f "$P"/DLLs/*_test*.pyd "$P"/DLLs/_testcapi.pyd
 find "$P" -name __pycache__ -type d -prune -exec rm -rf {} +
 # 2) Wheels (32 Bit, Python 3.8)
 python3 -m pip download -q --no-deps --only-binary=:all: --platform win32 --python-version 3.8 --implementation cp \
-  -d "$W" "PySide2==5.15.2.1" "shiboken2==5.15.2.1" "cffi==1.17.1" "pycparser==2.22" "sounddevice==0.5.6" "pyserial==3.5"
+  -d "$W" "PySide2==5.15.2.1" "shiboken2==5.15.2.1" "cffi==1.17.1" "pycparser==2.22" "sounddevice==0.5.6" "pyserial==3.5" "hidapi==0.15.0"
 SP="$P/Lib/site-packages"
 for w in "$W"/*.whl; do unzip -q -o "$w" -d "$SP"; done
 rm -rf "$SP"/*.dist-info/RECORD

@@ -1,6 +1,6 @@
 # Bedienungsanleitung FRN-Client DL9LA
 
-Diese Anleitung beschreibt Version 0.1.30. Sie wurde nach bestem Wissen geschrieben.
+Diese Anleitung beschreibt Version 0.1.31. Sie wurde nach bestem Wissen geschrieben.
 
 > **Privates Projekt, kein Support:** Ich teile den Client gern zum Benutzen. Fehler dürfen gemeldet werden, aber ob und wann ich sie bearbeite, entscheide ich selbst. Es gibt keinen Support und keine Weiterentwicklung auf Zuruf. Bitte so benutzen, wie er ist, oder eben nicht.
 > *Private project, no support: feel free to use it and to report bugs, but whether and when they get fixed is up to me. Use it as it is, or don't.*
@@ -127,7 +127,36 @@ Diese gibt es nur, wenn der Server einem Adminrechte gibt (Admin oder Besitzer d
   - Den Raum auf „nur Aufgeführte“ stellen.
   - **Info-Nachricht** setzen: Diesen Text sehen Teilnehmer beim Betreten des Raums.
 
-## 10. Hilfe bei Problemen
+## 10. Gateway-Betrieb (Testphase)
+
+Damit verbindet der Client ein Funkgerät mit einem FRN-Raum: Was im Raum gesprochen wird, geht auf Funk, und was das Funkgerät empfängt, geht in den Raum. Eingeschaltet wird das unter **Einstellungen › Gateway**. Crosslink gibt es nicht.
+
+**Anschließen:** Lautsprecher- oder Datenausgang des Funkgeräts an den Eingang einer Soundkarte, Ausgang der Soundkarte an den Mikrofon- oder Dateneingang des Funkgeräts, dazu eine Leitung zum Tasten (PTT). Am besten eine **eigene USB-Soundkarte** nur für das Funkgerät nehmen, sonst teilen sich PC-Töne und Funk einen Ausgang. Der Client schaltet die PC-Töne in diesem Fall ab. RS232-Leitungen (RTS, DTR) nie direkt an die PTT legen, sondern über einen Transistor oder Optokoppler.
+
+**Soundkarte:** Frequenz eintragen (so sehen die anderen das Gateway), Ein- und Ausgang wählen, Pegel einstellen. Der Hochpass nimmt CTCSS-Töne und Brummen heraus.
+
+**Sendetaste (PTT):**
+- **Serielle Schnittstelle:** RS232, Schnittstellenkarten und USB-Seriell (FTDI, Prolific, CH340, CP210x), über RTS, DTR oder beide.
+- **USB-Soundinterface:** Interfaces mit CM108/CM119 und das AIOC-Kabel (GPIO 1 bis 4, üblich ist 3).
+- **USB-Relaiskarten:** mit CH340 (seriell) oder ohne Treiber (HID, „USBRelay“).
+- **CAT:** Icom (CI-V), Kenwood/Elecraft, Yaesu oder ein eigener Befehl.
+- **Hamlib:** über `rigctld`; das muss so gestartet sein, dass es die PTT schalten darf (z. B. mit `-P RIG`).
+- **GPIO:** nur Linux, z. B. Raspberry Pi.
+- **Keine:** das Funkgerät sendet über seine eigene VOX.
+
+**Rauschsperre:** Über **VOX** (Tonpegel, braucht nur die Soundkarte) oder über ein **COS-Signal** des Funkgeräts an der seriellen Schnittstelle (CTS, DSR, DCD, RI), am CM108-Interface oder an GPIO. Bei VOX muss die Rauschsperre am Funkgerät geschlossen sein, sonst geht das Rauschen in den Raum.
+
+**Zeiten:** *PTT-Vorlauf* (Zeit zwischen PTT und Ton), *PTT-Haltezeit* (PTT bleibt nach dem Ton noch an), *Empfang sperren* (kurz nach dem Senden nicht auf den Empfänger hören) und die längste Sendezeit. Vom Funk in den Raum gilt immer die Grenze von 3 Minuten.
+
+**Töne auf Funk:** Quittungston, Roger-Piep und Hinweistöne einzeln wählbar; die Tondateien kommen aus dem Reiter „Töne“. Dazu auf Wunsch Stundenansage und eine Kennung (Rufzeichen in Morse oder eigene Tondatei) in festen Abständen.
+
+**Testen:** Unten auf der Seite **„Test starten“** drücken. Dann zeigt der Balken den Pegel vom Funkgerät und der Text darunter, ob die Rauschsperre offen ist. „PTT 2 Sekunden“ und „Testton 3 Sekunden“ schalten das Funkgerät **wirklich** auf Senden.
+
+**Im Betrieb** steht unten rechts der Zustand des Gateways. Bricht die Verbindung ab, versucht der Client es ohne Meldungsfenster immer wieder. Für den Dauerbetrieb unter „Sonstiges“ das automatische Verbinden beim Programmstart einschalten und am Rechner den Ruhezustand abschalten. **QRL** sendet nichts vom Funk in den Raum, **QRT** schaltet das Gateway ganz still.
+
+**Wichtig:** Beim Beenden schaltet der Client die PTT aus. Stürzt der Rechner ab, kann ein Relais oder ein CM108-Interface aber eingeschaltet bleiben. Deshalb am Funkgerät zusätzlich die Sendezeitbegrenzung (TOT) einschalten. Für den Betrieb eines Gateways gelten die Regeln der jeweiligen Funkanwendung und des Landes; dafür ist der Betreiber verantwortlich.
+
+## 11. Hilfe bei Problemen
 
 - **Kein Ton oder kein Mikrofon**: in den Einstellungen das richtige Gerät wählen. Auf dem Mac in den Systemeinstellungen › Datenschutz › Mikrofon den FRN-Client erlauben.
 - **Ton knackt oder hat Lücken**: Im Ereignisprotokoll steht nach jedem Durchgang, ob die Lücken aus dem Internet oder vom eigenen Rechner kommen.
