@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.1.31"
+VERSION = "0.1.30"
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 
