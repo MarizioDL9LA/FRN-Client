@@ -23,7 +23,7 @@ if [ ! -f libgsm.dylib ] && [ -n "$GSM_QUELLE" ]; then   # libgsm aus der Quelle
 fi
 test -f libgsm.dylib || { echo "libgsm.dylib fehlt"; exit 1; }
 rm -rf build dist
-python3 -m PyInstaller --noconfirm --clean --windowed \
+python3 -m PyInstaller --noconfirm --clean --windowed $PYI_EXTRA \
   --name "FRN-Client" \
   --osx-bundle-identifier de.dl9la.frnclient \
   --add-binary "libgsm.dylib:." \
