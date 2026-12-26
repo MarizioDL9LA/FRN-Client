@@ -24,7 +24,7 @@ Am PC in Python mit Qt (PySide6) geschrieben, unter Android in Java ohne fremde 
 - **Mehrere Konten**: z. B. je ein Konto für DE, EU und RU, jeweils mit eigenen Zugangsdaten und eigenem Systemmanager. Gewechselt wird mit einem Klick oben im Hauptfenster bei „Konto“, die Serverliste stellt sich dabei automatisch um
 - Passwort direkt aus dem Programm beim Systemmanager anfordern
 - Teilnehmerliste als Karten: Symbol je Art (PC, Gateway, Crosslink, Parrot), Status-Farbe und -Plakette (QRV/QRL/QRT), Rufzeichen groß, Ort und Beschreibung darunter, bei Gateways die Frequenz; wer gerade sendet, wird rot hervorgehoben; Stumm-/Sperr-Symbol
-- Hören und Sprechen (GSM 06.10), Sprechtaste frei belegbar, halten oder einrasten
+- Hören und Sprechen (GSM 06.10), Sprechtaste frei belegbar, halten oder einrasten, auch im Hintergrund und als Taster an einer seriellen Schnittstelle (RS232/USB)
 - 3-Minuten-Sendezähler mit Warnton und automatischem Ende
 - Chat, auch privat; einklappbar für mehr Platz, klappt bei einer Nachricht von selbst auf
 - Mini-Ansicht: kleines Fenster, immer im Vordergrund, mit Sprechtaste, RX/TX-Anzeige und Auswahl der Speichertasten

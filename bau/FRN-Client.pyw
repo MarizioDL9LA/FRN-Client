@@ -23,3 +23,12 @@ except Exception:
                                          "FRN-Client", 0x10)
     except Exception:
         pass
+finally:
+    # Hart beenden: Haengt beim Aufraeumen noch ein Ton- oder Netzfaden, bliebe pythonw.exe
+    # unsichtbar laufen und sperrte die Programmdateien (dann scheitert das naechste Setup).
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:
+        pass
+    os._exit(0)

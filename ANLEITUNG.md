@@ -1,6 +1,6 @@
 # Bedienungsanleitung FRN-Client DL9LA
 
-Diese Anleitung beschreibt Version 0.1.29. Sie wurde nach bestem Wissen geschrieben.
+Diese Anleitung beschreibt Version 0.1.30. Sie wurde nach bestem Wissen geschrieben.
 
 > **Privates Projekt, kein Support:** Ich teile den Client gern zum Benutzen. Fehler dürfen gemeldet werden, aber ob und wann ich sie bearbeite, entscheide ich selbst. Es gibt keinen Support und keine Weiterentwicklung auf Zuruf. Bitte so benutzen, wie er ist, oder eben nicht.
 > *Private project, no support: feel free to use it and to report bugs, but whether and when they get fixed is up to me. Use it as it is, or don't.*
@@ -11,6 +11,7 @@ Diese Anleitung beschreibt Version 0.1.29. Sie wurde nach bestem Wissen geschrie
 1. `FRN-Client-x.y.z-Windows.zip` aus den Releases herunterladen und entpacken.
 2. `FRN-Client-x.y.z-Windows-Setup.exe` starten. Wenn Windows „Der Computer wurde durch Windows geschützt“ meldet: „Weitere Informationen“ › „Trotzdem ausführen“ (das Programm ist nicht bei Microsoft signiert).
 3. Danach liegt „FRN-Client“ im Startmenü und auf dem Desktop. Deinstallieren geht über „Apps“ in den Windows-Einstellungen.
+4. **Update:** Das neue Setup einfach über die vorhandene Version installieren, im selben Ordner. Läuft der FRN-Client noch, beendet das Setup ihn selbst; die Einstellungen bleiben erhalten. Bis Version 0.1.29 konnte ein unsichtbar weiterlaufender Client das Überschreiben verhindern. Dann einmal den Rechner neu starten oder im Task-Manager „pythonw.exe“ beenden und das Setup noch einmal starten.
 
 **macOS (nur Apple-Chip, M1 und neuer)**
 1. `FRN-Client-x.y.z-macOS.dmg` öffnen und „FRN-Client“ auf „Programme“ ziehen.
@@ -53,6 +54,8 @@ Die Einstellungen öffnen sich mit **⚙ Einstellungen** oder im Menü **Client 
 - **Audio Eingang**: Mikrofon wählen, Verstärkung einstellen. Mit „Mikrofon testen“ kann man den Pegel prüfen. Der Pegelbalken soll beim Sprechen meist grün und gelb sein, rot nur kurz.
 - **Audio Ausgang**: Lautsprecher oder Kopfhörer und Lautstärke.
 - **Sprechtaste**: Taste frei wählen (Standard: Leertaste). „Halten“ heißt: senden, solange die Taste gedrückt ist. „Einrasten“ heißt: einmal drücken = senden, noch mal drücken = aus. In Textfeldern (z. B. beim Chat) löst die Taste nicht aus.
+  - **Im Hintergrund**: Tasten wie **F1–F24, Pause, Rollen, Einfg, Strg, Alt** wirken auch, wenn ein anderes Programm vorne ist (auch in der Mini-Ansicht). Leertaste, Buchstaben und Ziffern wirken nur, solange der FRN-Client vorne ist, sonst würde Schreiben in anderen Programmen senden. Auf dem Mac fragt macOS beim ersten Mal nach der **Eingabeüberwachung**: unter Systemeinstellungen › Datenschutz & Sicherheit › Eingabeüberwachung den FRN-Client erlauben und neu starten (nach einem Update evtl. erneut). Unter Linux geht das mit X11; unter reinem Wayland nur, solange der Client vorne ist.
+  - **Taster an serieller Schnittstelle** (RS232 eingebaut oder USB-Seriell, z. B. FTDI, Prolific, CH340): Schnittstelle und Eingang wählen. Der Client schaltet DTR (Pin 4) und RTS (Pin 7) ein; der Taster verbindet eine davon mit dem Eingang CTS (Pin 8), DSR (Pin 6), DCD (Pin 1) oder RI (Pin 9) am 9-poligen Stecker. „Umgekehrt“ für Taster, die beim Drücken öffnen. Unter Linux muss der Benutzer in der Gruppe `dialout` sein.
 - **Töne**: Signaltöne einzeln an- oder ausschalten und mit ▶ anhören. Hier ist auch die **Stundenansage**. Sie ist nur bei einem selbst zu hören und wird nicht gesendet. Mitgeliefert ist sie auf Deutsch, Englisch und Spanisch, passend zur eingestellten Sprache.
   **Eigene Ansagen:** 24 Dateien `stunde_00.wav` … `stunde_23.wav` (WAV, 16 Bit, mono) in einen beliebigen Ordner legen, z. B. „Meine Ansagen“ in den Dokumenten. Dann unter Einstellungen › Töne bei **Eigene Ansagen** auf „Ordner wählen …“ klicken, den Ordner auswählen und speichern. Mit ▶ kann man die Ansage der aktuellen Stunde probehören. Der Ordner gilt für die gerade eingestellte Sprache; für jede Sprache kann man einen eigenen Ordner wählen. Fehlt im Ordner eine Stunde, wird dafür die mitgelieferte Ansage genommen. Feld leer lassen = mitgelieferte Ansage.
 - **Sonstiges**: Farbmodus, Schriftgröße, automatisch verbinden und die **Sprache** der Oberfläche (Deutsch, English, Español). Die Sprache lässt sich auch jederzeit oben im Menü **„🌐 Language“** wählen (heißt in jeder Sprache so); danach bietet das Programm einen Neustart an. Die Sprache wird nach einem Neustart des Programms umgestellt. Beim allerersten Start wird die Sprache des Rechners genommen.

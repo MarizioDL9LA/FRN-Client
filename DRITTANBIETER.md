@@ -8,11 +8,12 @@ Die fertigen Installationspakete enthalten zusätzlich diese freien Bausteine. I
 | Baustein | Wofür | Lizenz | Text |
 |---|---|---|---|
 | Python 3 (Laufzeit und Standardbibliothek) | Programmiersprache | PSF License | `LIZENZEN/Python.txt` |
-| In Python enthaltene Bausteine (u. a. expat, libmpdec/mpdecimal, mimalloc, OpenSSL, libffi, zlib, SipHash, strtod/dtoa, Mersenne Twister, Unicode-Daten) | Teil der Python-Laufzeit | jeweils freie Lizenz (MIT, BSD, Apache 2.0 u. a.) | `LIZENZEN/Python-Bestandteile-3.12.txt` (Windows, Linux), `LIZENZEN/Python-Bestandteile-3.13.txt` (Mac) |
+| In Python enthaltene Bausteine (u. a. expat, libmpdec/mpdecimal, mimalloc (nur Mac), OpenSSL, libffi, zlib, SipHash, strtod/dtoa, Mersenne Twister, Unicode-Daten) | Teil der Python-Laufzeit | jeweils freie Lizenz (MIT, BSD, Apache 2.0 u. a.) | `LIZENZEN/Python-Bestandteile-3.12.txt` (Windows, Linux), `LIZENZEN/Python-Bestandteile-3.13.txt` (Mac) |
 | Qt for Python (PySide6, shiboken6) mit Qt | Fenster und Bedienelemente | LGPL v3 | `LIZENZEN/Qt-PySide6-LGPL-3.txt`, `LIZENZEN/GPL-3.txt` |
 | python-sounddevice | Tonein- und -ausgabe | MIT | `LIZENZEN/sounddevice.txt` |
 | PortAudio | Tonein- und -ausgabe (Bibliothek) | MIT-artig | `LIZENZEN/PortAudio.txt` |
 | cffi, pycparser | Hilfsbibliotheken für sounddevice | MIT / BSD-3-Clause | `LIZENZEN/cffi.txt`, `LIZENZEN/pycparser.txt` |
+| pySerial 3.5 | Sprechtaster an serieller Schnittstelle | BSD-3-Clause | `LIZENZEN/pyserial.txt` |
 | libgsm 1.0 (TU Berlin) | GSM-06.10-Sprachcodec | freie Lizenz der TU Berlin | `LIZENZEN/libgsm.txt` |
 | Deutsche Stimme (Piper „de_DE-thorsten-medium“) | Stundenansage (`ansagen/`) | CC0 1.0: Aufnahmen Thorsten-Voice CC0, Modell aus „nl_BE-rdh-medium“ (CC0, von Grund auf trainiert) | `LIZENZEN/Thorsten-Stimme.txt`, `LIZENZEN/CC0-1.0.txt` |
 | Englische Stimme (Piper „en-us-libritts-high“, Sprecher 0) | Englische Stundenansage (`ansagen/en/`) | CC BY 4.0 (LibriTTS-Korpus, von Grund auf trainiert) | `LIZENZEN/LibriTTS-Stimme-en.txt` |
@@ -28,8 +29,8 @@ steht in `LIZENZEN/Qt-Fremdteile/Qt-Fremdteile.md`, die Lizenztexte in `LIZENZEN
 
 ## Nur im Windows-Paket
 
-- Python 3.12 für Windows (offizielle Ausgabe von python.org) bringt OpenSSL, libffi, bzip2, xz, zlib, expat, mpdecimal
-  und mimalloc mit; die Lizenzen stehen in `LIZENZEN/Python.txt` und `LIZENZEN/Python-Bestandteile-3.12.txt`.
+- Python 3.12 für Windows (offizielle Ausgabe von python.org) bringt OpenSSL, libffi, bzip2, xz, zlib, expat und mpdecimal
+  mit; die Lizenzen stehen in `LIZENZEN/Python.txt` und `LIZENZEN/Python-Bestandteile-3.12.txt`.
 - `vcruntime140*.dll`, `msvcp140*.dll`, `concrt140.dll`, `vcamp140.dll`, `vccorlib140.dll`, `vcomp140.dll`: Microsoft-Visual-C++-Laufzeit, von Microsoft
   zur Weitergabe mit Programmen freigegeben; sie kommt unverändert aus der offiziellen Python- bzw. PySide6-Ausgabe.
 - PortAudio als `libportaudio64bit.dll` aus python-sounddevice (ohne ASIO).

@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 
-VERSION = "0.1.29"
+VERSION = "0.1.30"
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 
@@ -59,6 +59,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 )
 
 import passwort_speicher  # noqa: E402
+import sprechtaste_extern  # noqa: E402
 import farbmodi  # noqa: E402
 import sysman  # noqa: E402
 import toene  # noqa: E402
@@ -691,7 +692,27 @@ class EinstellungenDialog(QDialog):
         lzeile = QHBoxLayout()
         lzeile.addWidget(self.lautstaerke, 1)
         lzeile.addWidget(self.lautstaerke_text)
-        self.taste = TastenFeld(int(e.get("sprechtaste_code") or int(Qt.Key_Space)))
+        self.taste = TastenFeld(int(e.get("sprechtaste_code") or int(Qt.Key_Space)),
+                                int(e.get("sprechtaste_nativ") or 0))
+        self.taste_hinweis = QLabel()
+        self.taste_hinweis.setWordWrap(True)
+        self.taste.geaendert = self._taste_hinweis_zeigen
+        self._taste_hinweis_zeigen()
+        self.seriell = QComboBox()
+        self.seriell.addItem("Aus", "")
+        ports = sprechtaste_extern.serielle_ports()
+        gewaehlt = e.get("ptt_seriell", "")
+        for dev, text in ports:
+            self.seriell.addItem(text, dev)
+        if gewaehlt and self.seriell.findData(gewaehlt) < 0:
+            self.seriell.addItem(gewaehlt, gewaehlt)     # gerade nicht eingesteckt
+        self.seriell.setCurrentIndex(max(0, self.seriell.findData(gewaehlt)))
+        self.leitung = QComboBox()
+        for name, pin in zip(sprechtaste_extern.LEITUNGEN, ("8", "6", "1", "9")):
+            self.leitung.addItem(f"{name} (Pin {pin})", name)
+        self.leitung.setCurrentIndex(max(0, self.leitung.findData(e.get("ptt_leitung") or "CTS")))
+        self.ptt_umgekehrt = QCheckBox("Umgekehrt (Taster öffnet beim Drücken)")
+        self.ptt_umgekehrt.setChecked(e.get("ptt_umgekehrt", "0") == "1")
         self.modus = QComboBox()
         self.modus.addItems(["Gedrückt halten", "Einrasten (drücken = an, nochmal = aus)"])
         self.modus.setCurrentIndex(1 if e.get("sprechtaste_umschalten", "0") == "1" else 0)
@@ -716,7 +737,17 @@ class EinstellungenDialog(QDialog):
         hinweis.setWordWrap(True)
         form.addRow("Taste:", self.taste)
         form.addRow("", hinweis)
+        form.addRow("", self.taste_hinweis)
         form.addRow("Verhalten:", self.modus)
+        form.addRow(QLabel("<b>Taster an serieller Schnittstelle</b> (RS232 oder USB-Seriell)"))
+        form.addRow("Schnittstelle:", self.seriell)
+        form.addRow("Eingang:", self.leitung)
+        form.addRow("", self.ptt_umgekehrt)
+        hinweis3 = QLabel("DTR (Pin 4) und RTS (Pin 7) werden eingeschaltet. Den Taster zwischen DTR "
+                          "oder RTS und den gewählten Eingang schalten (9-poliger Stecker). "
+                          "Verhalten wie bei der Taste oben.")
+        hinweis3.setWordWrap(True)
+        form.addRow("", hinweis3)
         reiter.addTab(seite, "Sprechtaste")
 
         # --- Ansicht
@@ -1016,6 +1047,18 @@ class EinstellungenDialog(QDialog):
             self.rufzeichen.setText(neu)
             self.rufzeichen.setCursorPosition(max(0, pos))
 
+    def _taste_hinweis_zeigen(self):
+        if sprechtaste_extern.schreibtaste(self.taste.code):
+            self.taste_hinweis.setText(
+                "Diese Taste wirkt nur, solange der FRN-Client vorne ist, sonst würde Schreiben in "
+                "anderen Programmen senden. Für Senden auch im Hintergrund eine Taste wie F9, Pause "
+                "oder Rollen wählen.")
+        else:
+            self.taste_hinweis.setText(
+                "Diese Taste wirkt auch, wenn ein anderes Programm vorne ist."
+                + (" Auf dem Mac dafür einmal unter Systemeinstellungen › Datenschutz & Sicherheit › "
+                   "Eingabeüberwachung den FRN-Client erlauben." if sys.platform == "darwin" else ""))
+
     def _pw_gross(self, text):
         """Passwort beim Tippen/Einfuegen immer gross (der Server nimmt nur Grossbuchstaben)."""
         if text != text.upper():
@@ -1105,6 +1148,10 @@ class EinstellungenDialog(QDialog):
                  farbmodus=self.farbe.currentData(),
                  sprache=self.sprache.currentData(),
                  sprechtaste_code=str(self.taste.code),
+                 sprechtaste_nativ=str(self.taste.nativ),
+                 ptt_seriell=self.seriell.currentData() or "",
+                 ptt_leitung=self.leitung.currentData() or "CTS",
+                 ptt_umgekehrt="1" if self.ptt_umgekehrt.isChecked() else "0",
                  sprechtaste_umschalten="1" if self.modus.currentIndex() == 1 else "0",
                  passwort=self.passwort.text().strip().upper(),
                  schriftgroesse=str(self.schrift.value()),
@@ -1187,10 +1234,12 @@ class ListenAuswahl(QWidget):
 class TastenFeld(QPushButton):
     """Knopf zum Festlegen der Sprechtaste: anklicken, dann gewuenschte Taste druecken."""
 
-    def __init__(self, code):
+    def __init__(self, code, nativ=0):
         super().__init__()
         self.code = code
+        self.nativ = nativ          # Systemcode der Taste (fuer die Sprechtaste im Hintergrund)
         self.wartet = False
+        self.geaendert = None
         self.clicked.connect(self._start)
         self._zeige()
 
@@ -1209,7 +1258,13 @@ class TastenFeld(QPushButton):
         self.wartet = False
         if ev.key() != Qt.Key_Escape:
             self.code = int(ev.key())
+            try:
+                self.nativ = int(ev.nativeVirtualKey())
+            except Exception:
+                self.nativ = 0
         self._zeige()
+        if self.geaendert:
+            self.geaendert()
 
     def focusOutEvent(self, ev):
         if self.wartet:
@@ -1268,6 +1323,9 @@ class Hauptfenster(QMainWindow):
         self._absichtlich_getrennt = True
         self._erste_liste = False
         self._baue_oberflaeche()
+        self._taste_global = None
+        self._taste_seriell = None
+        QTimer.singleShot(300, self._externe_sprechtaste)
         self.farbmodus(self.e.get("farbmodus") or farbmodi.STANDARD_MODUS)
         self._ton_starten()
         self.uhr = QTimer(self)
@@ -1876,6 +1934,8 @@ class Hauptfenster(QMainWindow):
                 (isinstance(fokus, QComboBox) and fokus.isEditable())
             mini = getattr(self, "mini", None)
             aktiv = self.isActiveWindow() or (mini is not None and mini.isActiveWindow())
+            if self._taste_global is not None and not im_dialog and aktiv:
+                return True               # die Abfrage im Hintergrund erledigt das schon
             if not tippt and not im_dialog and aktiv:
                 if not ev.isAutoRepeat():
                     if typ == QEvent.KeyPress:
@@ -2133,6 +2193,9 @@ class Hauptfenster(QMainWindow):
 
     # ---------- Ereignisse vom Netz (laufen hier im Oberflaechen-Faden)
     def _ereignis(self, art, d):
+        if art == "ext_taste":
+            self._externe_taste(*d)
+            return
         if art == "teilnehmer":
             self._zeige_teilnehmer(d)
             if self._erste_liste:
@@ -2847,6 +2910,45 @@ class Hauptfenster(QMainWindow):
         self.statusBar().showMessage({0: "QRV – hören und senden", 1: "QRL – nur hören",
                                       2: "QRT – stumm, Senden gesperrt"}[index], 5000)
 
+    # ---------- Sprechtaste im Hintergrund und an der seriellen Schnittstelle
+    def _externe_sprechtaste(self):
+        """(Neu) starten nach Programmstart und nach den Einstellungen."""
+        for t in (self._taste_global, self._taste_seriell):
+            if t is not None:
+                t.stopp()
+        self._taste_global = self._taste_seriell = None
+        qt_code = int(self.e.get("sprechtaste_code") or int(Qt.Key_Space))
+        if not sprechtaste_extern.schreibtaste(qt_code):
+            try:
+                self._taste_global = sprechtaste_extern.taste_starten(
+                    qt_code, int(self.e.get("sprechtaste_nativ") or 0),
+                    lambda an: self.bruecke.ereignis.emit("ext_taste", ("Taste", an)))
+            except Exception as f:
+                self._ereignis_merken(f"Sprechtaste im Hintergrund nicht verfügbar: {f}", "Info")
+                if sys.platform == "darwin" and "Eingabe" in str(f):
+                    self.chat_hinweis("Damit die Sprechtaste auch im Hintergrund geht: Systemeinstellungen › "
+                                      "Datenschutz & Sicherheit › Eingabeüberwachung › FRN-Client erlauben, "
+                                      "dann den FRN-Client neu starten.")
+        port = self.e.get("ptt_seriell", "")
+        if port:
+            try:
+                self._taste_seriell = sprechtaste_extern.seriell_starten(
+                    port, self.e.get("ptt_leitung") or "CTS", self.e.get("ptt_umgekehrt") == "1",
+                    lambda an: self.bruecke.ereignis.emit("ext_taste", ("Seriell", an)))
+                self._ereignis_merken(f"Sprechtaster an {port} bereit ({self.e.get('ptt_leitung') or 'CTS'})", "Info")
+            except Exception as f:
+                self.chat_hinweis(f"Sprechtaster an {port} nicht verfügbar: {f}")
+
+    def _externe_taste(self, quelle, gedrueckt):
+        if QApplication.activeModalWidget() is not None:      # z. B. Einstellungen offen
+            return
+        if quelle == "Seriell" and not (self.client and self.client.lauf):
+            self.statusBar().showMessage(T("Sprechtaster gedrückt") if gedrueckt else T("Sprechtaster losgelassen"), 2000)
+        if gedrueckt:
+            self._taste_gedrueckt()
+        else:
+            self._taste_losgelassen()
+
     # ---------- Sprechtaste
     def _taste_gedrueckt(self):
         if not (self.client and self.client.lauf and self.ton):
@@ -2881,6 +2983,7 @@ class Hauptfenster(QMainWindow):
         geraete_vorher = (self.e.get("eingabe_geraet"), self.e.get("ausgabe_geraet"))
         self.e = dlg.werte()
         self.toene.e = self.e
+        self._externe_sprechtaste()
         self._speicher_beschriften()
         self._konten_fuellen()
         self._sm_liste = None

@@ -18,6 +18,30 @@ SPRACHE = "de"
 
 # (Deutsch, Englisch, Spanisch)
 _WOERTER = [
+    # --- Sprechtaste im Hintergrund / seriell (0.1.30)
+    ("Aus", "Off", "Apagado"),
+    ("Diese Taste wirkt nur, solange der FRN-Client vorne ist, sonst würde Schreiben in anderen Programmen senden. Für Senden auch im Hintergrund eine Taste wie F9, Pause oder Rollen wählen.",
+     "This key only works while FRN-Client is in front, otherwise typing in other programs would transmit. To transmit from the background as well, choose a key such as F9, Pause or Scroll Lock.",
+     "Esta tecla solo funciona mientras FRN-Client está delante; si no, escribir en otros programas transmitiría. Para transmitir también en segundo plano, elige una tecla como F9, Pausa o Bloq Despl."),
+    ("Diese Taste wirkt auch, wenn ein anderes Programm vorne ist.",
+     "This key also works when another program is in front.",
+     "Esta tecla también funciona cuando otro programa está delante."),
+    ("Diese Taste wirkt auch, wenn ein anderes Programm vorne ist. Auf dem Mac dafür einmal unter Systemeinstellungen › Datenschutz & Sicherheit › Eingabeüberwachung den FRN-Client erlauben.",
+     "This key also works when another program is in front. On the Mac, allow FRN-Client once under System Settings › Privacy & Security › Input Monitoring.",
+     "Esta tecla también funciona cuando otro programa está delante. En el Mac, permite una vez FRN-Client en Ajustes del Sistema › Privacidad y seguridad › Monitorización de entrada."),
+    ("<b>Taster an serieller Schnittstelle</b> (RS232 oder USB-Seriell)",
+     "<b>Button on a serial port</b> (RS232 or USB serial)", "<b>Pulsador en puerto serie</b> (RS232 o USB-serie)"),
+    ("Schnittstelle:", "Port:", "Puerto:"),
+    ("Eingang:", "Input:", "Entrada:"),
+    ("Umgekehrt (Taster öffnet beim Drücken)", "Inverted (button opens when pressed)", "Invertido (el pulsador abre al pulsar)"),
+    ("DTR (Pin 4) und RTS (Pin 7) werden eingeschaltet. Den Taster zwischen DTR oder RTS und den gewählten Eingang schalten (9-poliger Stecker). Verhalten wie bei der Taste oben.",
+     "DTR (pin 4) and RTS (pin 7) are switched on. Wire the button between DTR or RTS and the selected input (9-pin connector). Behaves like the key above.",
+     "DTR (pin 4) y RTS (pin 7) se activan. Conecta el pulsador entre DTR o RTS y la entrada elegida (conector de 9 pines). Funciona igual que la tecla de arriba."),
+    ("Sprechtaster gedrückt", "PTT button pressed", "Pulsador PTT pulsado"),
+    ("Sprechtaster losgelassen", "PTT button released", "Pulsador PTT soltado"),
+    ("Damit die Sprechtaste auch im Hintergrund geht: Systemeinstellungen › Datenschutz & Sicherheit › Eingabeüberwachung › FRN-Client erlauben, dann den FRN-Client neu starten.",
+     "To use the PTT key in the background: allow FRN-Client under System Settings › Privacy & Security › Input Monitoring, then restart FRN-Client.",
+     "Para usar la tecla PTT en segundo plano: permite FRN-Client en Ajustes del Sistema › Privacidad y seguridad › Monitorización de entrada y reinicia FRN-Client."),
     # --- Hauptfenster, Menues
     ("Client", "Client", "Cliente"),
     ("Einstellungen …", "Settings …", "Ajustes …"),
@@ -384,6 +408,9 @@ _WOERTER = [
 
 # Zusammengesetzte Texte: {} steht fuer einen eingesetzten Teil.
 _MUSTER = [
+    ("Sprechtaste im Hintergrund nicht verfügbar: {}", "PTT key in the background not available: {0}", "Tecla PTT en segundo plano no disponible: {0}"),
+    ("Sprechtaster an {} bereit ({})", "PTT button on {0} ready ({1})", "Pulsador PTT en {0} listo ({1})"),
+    ("Sprechtaster an {} nicht verfügbar: {}", "PTT button on {0} not available: {1}", "Pulsador PTT en {0} no disponible: {1}"),
     ("Bereit  ·  zuletzt: {}", "Ready  ·  last: {0}", "Listo  ·  último: {0}"),
     ("Zuletzt: {}", "Last: {0}", "Último: {0}"),
     ("Anmeldung abgelehnt, versuche Raum {} …", "Login rejected, trying room {0} …", "Acceso rechazado, probando la sala {0} …"),

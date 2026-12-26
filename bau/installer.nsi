@@ -29,10 +29,25 @@ Function Starten
   ExecShell "" "$INSTDIR\python\pythonw.exe" '"$INSTDIR\FRN-Client.pyw"'
 FunctionEnd
 
+; Laeuft der FRN-Client noch (auch unsichtbar im Hintergrund, z. B. direkt nach "Installieren" im
+; Programm), sind seine Dateien gesperrt und koennen nicht ersetzt werden. Darum zuerst beenden.
+Function AltesBeenden
+  DetailPrint "Laufenden FRN-Client beenden …"
+  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Get-WmiObject Win32_Process | Where-Object { $$_.ExecutablePath -like '$INSTDIR\python\*' } | ForEach-Object { $$_.Terminate() | Out-Null }"`
+  Pop $0
+  Sleep 1500
+FunctionEnd
+
 Section "FRN-Client"
   SetOutPath "$INSTDIR"
+  nochmal:
+  Call AltesBeenden
   RMDir /r "$INSTDIR\app"
   RMDir /r "$INSTDIR\python"   ; alte Laufzeit ganz ersetzen (z. B. Wechsel 64/32 Bit)
+  IfFileExists "$INSTDIR\python\*.*" 0 frei
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Der FRN-Client läuft noch, seine Dateien sind gesperrt.$\r$\n$\r$\nBitte den FRN-Client schließen. Falls er nicht zu sehen ist: Task-Manager öffnen, „pythonw.exe“ bzw. „FRN-Client“ beenden.$\r$\n$\r$\nDann auf „Wiederholen“ klicken." IDRETRY nochmal
+    Abort "Abgebrochen: FRN-Client läuft noch."
+  frei:
   File /r "${QUELLE}\*.*"
   WriteUninstaller "$INSTDIR\Deinstallieren.exe"
   CreateDirectory "$SMPROGRAMS\FRN-Client"
@@ -50,7 +65,14 @@ Section "FRN-Client"
   WriteRegDWORD HKLM "${UNINST}" "NoRepair" 1
 SectionEnd
 
+Function un.AltesBeenden
+  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Get-WmiObject Win32_Process | Where-Object { $$_.ExecutablePath -like '$INSTDIR\python\*' } | ForEach-Object { $$_.Terminate() | Out-Null }"`
+  Pop $0
+  Sleep 1500
+FunctionEnd
+
 Section "Uninstall"
+  Call un.AltesBeenden
   Delete "$DESKTOP\FRN-Client.lnk"
   RMDir /r "$SMPROGRAMS\FRN-Client"
   RMDir /r "$INSTDIR"
