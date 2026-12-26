@@ -66,6 +66,9 @@ for leitung, um, vers, aus, an in (
     pruefe("danach geschlossen", s.zu, True)
 pruefe("nur ein Öffnen je Durchlauf", len(Port.alle), 5)
 p = pa.ptt_oeffnen({"gw_ptt": "seriell", "gw_ptt_port": "COM8"})
+p.setze(True)
+pruefe("Voreinstellung tastet RTS und DTR", (Port.alle[-1].rts, Port.alle[-1].dtr), (True, True))
+p.setze(False)
 Port.alle[-1].weg = True
 try:
     p.setze(True)

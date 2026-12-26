@@ -172,8 +172,15 @@ def verstaerken(pcm, faktor):
     return a.tobytes(), n
 
 
+PILOT_HZ = 2000                          # Pilotton für Interfaces, die damit die PTT schalten
+PILOT_PEGEL = 32000
+
+
 class TonAusgabe:
-    def __init__(self, geraet=None, lautstaerke=1.0):
+    def __init__(self, geraet=None, lautstaerke=1.0, pilot=False):
+        """pilot: Stereo öffnen, links der Ton, rechts ein Pilotton, solange pilot_an gesetzt ist."""
+        self.pilot_an = False
+        self._pilot_i = 0
         self.puffer = bytearray()
         self.sperre = threading.Lock()
         self.laeuft_ton = False
@@ -187,8 +194,10 @@ class TonAusgabe:
             Aus, _, rate = art
             self.faktor = rate // RATE
             self._hoch = Hochrechner(self.faktor)
-            s = Aus(samplerate=rate, channels=1, dtype="int16", blocksize=BLOCK * self.faktor,
-                    device=geraet, latency="high", callback=self._rueckruf)
+            n = rate // PILOT_HZ
+            self._pilot = [int(PILOT_PEGEL * math.sin(2 * math.pi * i / n)) for i in range(n)]
+            s = Aus(samplerate=rate, channels=2 if pilot else 1, dtype="int16", blocksize=BLOCK * self.faktor,
+                    device=geraet, latency="high", callback=self._rueckruf_pilot if pilot else self._rueckruf)
             s.start()
             return s
         self.stream = _mit_ersatz(oeffnen, geraet)
@@ -202,6 +211,21 @@ class TonAusgabe:
             self._luecke = False
             self.aussetzer = 0
             self.geraet_aussetzer = 0
+
+    def _rueckruf_pilot(self, ausgabe, frames, zeit, status):
+        links = bytearray(frames * 2)
+        self._rueckruf(links, frames, zeit, status)
+        stereo = array.array("h", bytes(frames * 4))
+        stereo[::2] = array.array("h", bytes(links))
+        if self.pilot_an:
+            n = len(self._pilot)
+            i = self._pilot_i
+            ganz = self._pilot * (frames // n + 2)
+            stereo[1::2] = array.array("h", ganz[i:i + frames])
+            self._pilot_i = (i + frames) % n
+        else:
+            self._pilot_i = 0
+        ausgabe[:] = stereo.tobytes()
 
     def _rueckruf(self, ausgabe, frames_geraet, zeit, status):
         frames = frames_geraet // self.faktor             # so viele 8000-Hz-Werte werden gebraucht

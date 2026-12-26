@@ -137,6 +137,10 @@ Damit verbindet der Client ein Funkgerät mit einem FRN-Raum: Was im Raum gespro
 
 **Sendetaste (PTT):**
 - **Serielle Schnittstelle:** RS232, Schnittstellenkarten und USB-Seriell (FTDI, Prolific, CH340, CP210x), über RTS, DTR oder beide.
+  - Belegung am 9-poligen Stecker, passend zu den üblichen FRN-Interfaces: PTT an RTS (Pin 7) oder DTR (Pin 4), Masse Pin 5, Rauschsperre an CTS (Pin 8) oder DSR (Pin 6). Voreingestellt ist „RTS und DTR zusammen“, beim Senden eingeschaltet. Damit passen beide Bauarten.
+  - Braucht das Interface eine der beiden Leitungen dauernd als Versorgung: nur die PTT-Leitung wählen und „Freie Leitungen als Versorgung“ einschalten.
+  - Sendet das Funkgerät dauernd und hört beim Tasten auf: „Umgekehrt“ einschalten.
+- **Pilotton:** für Interfaces, die nur an der Soundkarte hängen. Beim Senden liegt auf dem rechten Kanal ein Dauerton (2000 Hz), der die PTT schaltet; der Ton fürs Funkgerät kommt nur links. Den Ausgang dafür laut genug stellen.
 - **USB-Soundinterface:** Interfaces mit CM108/CM119 und das AIOC-Kabel (GPIO 1 bis 4, üblich ist 3).
 - **USB-Relaiskarten:** mit CH340 (seriell) oder ohne Treiber (HID, „USBRelay“).
 - **CAT:** Icom (CI-V), Kenwood/Elecraft, Yaesu oder ein eigener Befehl.

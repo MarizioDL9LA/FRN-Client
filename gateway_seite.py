@@ -174,7 +174,10 @@ class GatewaySeite(QWidget):
             "keine": "Der Client schaltet nichts. Das Funkgerät muss mit seiner eigenen VOX senden. "
                      "Dann den Vorlauf unter „Zeiten“ etwas länger einstellen.",
             "seriell": "Für RS232, USB-Seriell (FTDI, Prolific, CH340, CP210x) und Schnittstellenkarten. "
+                       "„RTS und DTR zusammen“ passt für die üblichen FRN-Interfaces. "
                        "Beim Einstecken oder Starten des Rechners kann die Leitung kurz schalten.",
+            "pilotton": "Für Interfaces ohne serielle Schnittstelle: Beim Senden liegt auf dem rechten Kanal ein "
+                        "Dauerton (2000 Hz), der die PTT schaltet. Der Ton fürs Funkgerät kommt nur links.",
             "cm108": "Für USB-Interfaces mit C-Media-Chip und das AIOC-Kabel. Üblich ist GPIO 3.",
             "relais": "Für USB-Relaiskarten, die als serielle Schnittstelle erscheinen (LCUS, CH340).",
             "hidrelais": "Für USB-Relaiskarten, die ohne Treiber laufen (USBRelay).",

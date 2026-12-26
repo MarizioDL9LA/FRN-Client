@@ -243,6 +243,29 @@ an = PTT[-1][1]
 g.stopp()
 time.sleep(0.2)
 pruefe("Beenden mitten im Senden: PTT aus", an and not PTT[-1][1])
+
+log("--- 7. Pilotton: rechts 2000 Hz solange PTT an, links der Ton")
+st = subprocess.Popen(["parec", "--device=funk_tx.monitor", "--format=s16le", "--rate=8000", "--channels=2",
+                       "--latency-msec=20"], stdout=subprocess.PIPE)
+STEREO = bytearray()
+threading.Thread(target=lambda: [STEREO.extend(d) for d in iter(lambda: st.stdout.read(640), b"")], daemon=True).start()
+g = neu(gc, gw_ptt="pilotton")
+time.sleep(1.5)
+g.spiele_pcm(sinus(700, 2).tobytes())
+time.sleep(5)
+st.kill()
+g.stopp()
+roh = array.array("h", bytes(STEREO[:len(STEREO) // 4 * 4]))
+li, re = roh[::2], roh[1::2]
+an_l = [i for i in range(0, len(li), 160) if max(abs(x) for x in li[i:i + 160]) > 1200]
+an_r = [i for i in range(0, len(re), 160) if max(abs(x) for x in re[i:i + 160]) > 1200]
+pruefe("Pilotton und Ton vorhanden", bool(an_l) and bool(an_r))
+if an_l and an_r:
+    pruefe("Pilotton beginnt vor und endet nach dem Ton", an_r[0] < an_l[0] and an_r[-1] > an_l[-1],
+           [round(x / 8000, 2) for x in (an_r[0], an_l[0], an_l[-1], an_r[-1])])
+    pruefe("Pilotton ohne Lücke", len(an_r) == (an_r[-1] - an_r[0]) // 160 + 1)
+    pruefe("rechts 2000 Hz, links 700 Hz", abs(frequenz(re[an_r[0] + 800:an_r[-1] - 800]) - 2000) < 30
+           and abs(frequenz(li[an_l[0] + 1600:an_l[-1] - 1600]) - 700) < 15)
 geg.c.trennen()
 rec.kill()
 print("ERGEBNIS:", "ALLES OK" if not FEHLER else f"{len(FEHLER)} FEHLER: {FEHLER}", flush=True)

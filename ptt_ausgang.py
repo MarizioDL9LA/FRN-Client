@@ -6,6 +6,7 @@
 PTT (Ausgang), Einstellung gw_ptt:
   keine      nichts schalten (Funkgerät tastet selbst über seine VOX)
   seriell    RS232 oder USB-Seriell (FTDI, Prolific, CH340, CP210x …) über RTS und/oder DTR
+  pilotton   Dauerton auf dem rechten Kanal der Soundkarte (macht ton_ausgabe.py), Ton auf dem linken
   cm108      USB-Soundkarte bzw. Interface mit C-Media-Chip (CM108/CM119, SSS1621/1623, AIOC): GPIO 1 bis 4
   relais     USB-Relaiskarte mit CH340 (serielle Schnittstelle, Befehl A0 01 01 A2)
   hidrelais  USB-Relaiskarte ohne Treiber (HID, „USBRelay“)
@@ -33,6 +34,7 @@ LINUX = sys.platform.startswith("linux")
 
 PTT_ARTEN = [("keine", "Keine (Funkgerät mit eigener VOX)"),
              ("seriell", "Serielle Schnittstelle, RTS/DTR (RS232, USB-Seriell, FTDI …)"),
+             ("pilotton", "Pilotton über die Soundkarte (rechter Kanal)"),
              ("cm108", "USB-Soundinterface mit GPIO (CM108, CM119, AIOC …)"),
              ("relais", "USB-Relaiskarte, seriell (CH340)"),
              ("hidrelais", "USB-Relaiskarte, HID (USBRelay)"),
@@ -46,7 +48,8 @@ if LINUX:
     COS_ARTEN.append(("gpio", "GPIO-Anschluss (z. B. Raspberry Pi)"))
 COS_ARTEN.append(("aus", "Aus (nur vom Netz zum Funk)"))
 
-SERIELL_PTT = [("RTS", "RTS (Pin 7)"), ("DTR", "DTR (Pin 4)"), ("RTS+DTR", "RTS und DTR zusammen")]
+# FRN-Interfaces tasten je nach Bauart über RTS oder DTR. Zusammen geschaltet passen beide ohne Umbau.
+SERIELL_PTT = [("RTS+DTR", "RTS und DTR zusammen"), ("RTS", "RTS (Pin 7)"), ("DTR", "DTR (Pin 4)")]
 SERIELL_COS = [("CTS", "CTS (Pin 8)"), ("DSR", "DSR (Pin 6)"), ("DCD", "DCD (Pin 1)"), ("RI", "RI (Pin 9)")]
 CM108_COS = [("VOLDN", "VOL- (üblich)"), ("VOLUP", "VOL+"), ("GPIO1", "GPIO 1"), ("GPIO2", "GPIO 2"),
              ("GPIO3", "GPIO 3"), ("GPIO4", "GPIO 4")]
@@ -278,6 +281,18 @@ class PttKeine:
         pass
 
 
+class PttPilot:
+    """Schaltet den Pilotton der Tonausgabe; gateway.py trägt sie nach dem Öffnen in „aus“ ein."""
+    aus = None
+
+    def setze(self, an):
+        if self.aus is not None:
+            self.aus.pilot_an = bool(an)
+
+    def zu(self):
+        self.aus = None
+
+
 class PttSeriell:
     def __init__(self, port, leitung, umgekehrt, versorgung=False):
         self.leitungen = leitung.split("+")
@@ -420,7 +435,9 @@ def ptt_oeffnen(e):
     port = e.get("gw_ptt_port", "")
     kanal = max(1, _zahl(e, "gw_ptt_kanal", 1))
     if art == "seriell":
-        p = PttSeriell(port, e.get("gw_ptt_leitung") or "RTS", um, e.get("gw_versorgung") == "1")
+        p = PttSeriell(port, e.get("gw_ptt_leitung") or "RTS+DTR", um, e.get("gw_versorgung") == "1")
+    elif art == "pilotton":
+        p = PttPilot()
     elif art == "cm108":
         p = PttCm108(e.get("gw_ptt_hid", ""), min(4, _zahl(e, "gw_ptt_gpio", 3)), um)
     elif art == "relais":

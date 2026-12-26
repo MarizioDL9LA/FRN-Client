@@ -36,7 +36,7 @@ SENDEZEIT_MAX = 180                # Funk -> Netz, wie beim Sprechen am PC
 STANDARD = {
     "gateway": "0", "gw_band": "", "gw_eingabe": "", "gw_ausgabe": "",
     "gw_ein_pegel": "1", "gw_aus_pegel": "1", "gw_hochpass": "1", "gw_agc_ein": "0", "gw_agc_aus": "0",
-    "gw_ptt": "keine", "gw_ptt_leitung": "RTS", "gw_ptt_umgekehrt": "0", "gw_versorgung": "0",
+    "gw_ptt": "keine", "gw_ptt_leitung": "RTS+DTR", "gw_ptt_umgekehrt": "0", "gw_versorgung": "0",
     "gw_ptt_gpio": "3", "gw_ptt_kanal": "1",
     "gw_cos": "vox", "gw_cos_umgekehrt": "0", "gw_vox_schwelle": "-35", "gw_vox_nachlauf": "800",
     "gw_vorlauf": "300", "gw_haltezeit": "500", "gw_max_senden": "240", "gw_abfall": "400",
@@ -321,7 +321,10 @@ class Gateway(threading.Thread):
         try:
             self.ptt = ptt_ausgang.ptt_oeffnen(e)
             self.cos = ptt_ausgang.cos_oeffnen(e)
-            self.aus = ton_ausgabe.TonAusgabe(e.get("gw_ausgabe") or None, zahl(e, "gw_aus_pegel"))
+            pilot = e.get("gw_ptt") == "pilotton"
+            self.aus = ton_ausgabe.TonAusgabe(e.get("gw_ausgabe") or None, zahl(e, "gw_aus_pegel"), pilot)
+            if pilot:
+                self.ptt.aus = self.aus
             self.letzter_block = time.monotonic()
             if self.cos_art != "aus":
                 self.ein = ton_ausgabe.eingabe_oeffnen(e.get("gw_eingabe") or None, 400, self._vom_funk)
