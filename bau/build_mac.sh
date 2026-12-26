@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 PYORG=$(ls -d /Library/Frameworks/Python.framework/Versions/3.1[0-9]/bin/python3 2>/dev/null | sort -V | tail -1)
 test -n "$PYORG" || { echo "Python von python.org fehlt (https://www.python.org/downloads/macos/)"; exit 1; }
 test -x bau-venv/bin/python || "$PYORG" -m venv bau-venv
-bau-venv/bin/python -m pip install -q --upgrade pip pyinstaller "pyside6-essentials==6.12.1" "sounddevice==0.5.6" "cffi==2.1.1" "pyserial==3.5" "hidapi==0.15.0"
+bau-venv/bin/python -m pip install -q --upgrade pip pyinstaller "pyside6-essentials==${PYSIDE:-6.12.1}" "sounddevice==0.5.6" "cffi==2.1.1" "pyserial==3.5" "hidapi==0.15.0"
 python3() { "$(pwd)/bau-venv/bin/python" "$@"; }
 VERSION=$(python3 -c "import re;print(re.search(r'VERSION = \"(.+?)\"', open('frn_client.py',encoding='utf-8').read()).group(1))")
 echo "Version $VERSION"
@@ -49,6 +49,6 @@ codesign --force --deep --sign - dist/FRN-Client.app
 # DMG mit Verknuepfung zum Programme-Ordner
 rm -rf dmg && mkdir dmg && cp -R dist/FRN-Client.app dmg/ && ln -s /Applications dmg/Programme
 if [ -d LIZENZEN ]; then cp -R LIZENZEN LICENSE DRITTANBIETER.md dmg/; fi
-hdiutil create -volname "FRN-Client $VERSION" -srcfolder dmg -ov -format ULMO "FRN-Client-$VERSION-macOS.dmg"
+hdiutil create -volname "FRN-Client $VERSION" -srcfolder dmg -ov -format ULMO "FRN-Client-$VERSION-macOS$DMG_ZUSATZ.dmg"
 rm -rf dmg
-echo "FERTIG: $(pwd)/FRN-Client-$VERSION-macOS.dmg"
+echo "FERTIG: $(pwd)/FRN-Client-$VERSION-macOS$DMG_ZUSATZ.dmg"
